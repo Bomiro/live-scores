@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchLeagues, fetchScores } from "@/lib/api";
-import type { ApiResult } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
 import MatchCard from "@/components/MatchCard";
 import LeagueTabs from "@/components/LeagueTabs";
-import { DemoDataBadge, EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
+import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 
 function dateLabel(iso: string, today: string, tomorrow: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -30,7 +29,6 @@ export default function MatchesPage() {
   const [date, setDate] = useState<string>("");
   const [today, setToday] = useState<string>("");
   const [leagues, setLeagues] = useState<League[]>([]);
-  const [leaguesDemo, setLeaguesDemo] = useState(false);
 
   useEffect(() => {
     setToday(new Date().toISOString().slice(0, 10));
@@ -42,24 +40,22 @@ export default function MatchesPage() {
     [today],
   );
 
-  const fetcher = useCallback(async (): Promise<ApiResult<Match[]>> => {
-    if (!date) return { data: [], isDemo: false, fromApi: false };
+  const fetcher = useCallback(async (): Promise<Match[]> => {
+    if (!date) return [];
     const [scores, leaguesRes] = await Promise.all([
       fetchScores({ date }),
       fetchLeagues(),
     ]);
-    setLeagues(leaguesRes.data);
-    setLeaguesDemo(leaguesRes.isDemo);
+    setLeagues(leaguesRes);
     return scores;
   }, [date]);
 
   const { data, lastUpdated, loading, error } = useLivePoll(
     fetcher,
-    (res) => (res?.data ?? []).some(isLive),
+    (res) => (res ?? []).some(isLive),
   );
 
-  const matches = data?.data ?? [];
-  const isDemo = data?.isDemo ?? false;
+  const matches = data ?? [];
 
   const filtered = leagueId ? matches.filter((m) => m.leagueId === leagueId) : matches;
   const sorted = useMemo(
@@ -76,7 +72,6 @@ export default function MatchesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight">All Matches</h1>
-        {isDemo && <DemoDataBadge />}
         {lastUpdated && (
           <span className="ml-auto text-xs text-zinc-500">
             Last updated{" "}
@@ -122,10 +117,6 @@ export default function MatchesPage() {
       {leagues.length > 0 && (
         <LeagueTabs leagues={leagues} selectedId={leagueId} onSelect={setLeagueId} />
       )}
-      {leaguesDemo && leagues.length === 0 && (
-        <p className="text-xs text-amber-700">League list is demo data.</p>
-      )}
-
       {loading && <SkeletonGrid />}
       {error && !loading && (
         <ErrorState message={error} onRetry={() => window.location.reload()} />

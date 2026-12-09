@@ -6,13 +6,12 @@ import { fetchLeagues, fetchScores } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import MatchCard from "@/components/MatchCard";
-import { DemoDataBadge, EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
+import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 
 export default function LeaguesPage() {
   const [leagues, setLeagues] = useState<League[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
-  const [isDemo, setIsDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,9 +24,8 @@ export default function LeaguesPage() {
           fetchScores(),
         ]);
         if (cancelled) return;
-        setLeagues(leaguesRes.data);
-        setMatches(scoresRes.data);
-        setIsDemo(leaguesRes.isDemo || scoresRes.isDemo);
+        setLeagues(leaguesRes);
+        setMatches(scoresRes);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load leagues");
       } finally {
@@ -48,7 +46,6 @@ export default function LeaguesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight">Leagues</h1>
-        {isDemo && <DemoDataBadge />}
       </div>
       <p className="text-sm text-zinc-500">
         8 leagues covered. Pick a league to see its matches.

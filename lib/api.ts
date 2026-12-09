@@ -1,94 +1,69 @@
-// API client for Spark's proxy routes.
+// API client for the proxy routes (Spark's data layer, wired by Zuck).
 //
-// Contract (endpoints do not exist yet — Spark owns app/api/*):
-//   GET /api/leagues                 -> League[]
-//   GET /api/scores                  -> Match[]   (?league=<id>&date=YYYY-MM-DD)
-//   GET /api/standings?league=<id>   -> Standing[]
-//   GET /api/match/<id>              -> MatchDetail
+//   GET /api/leagues                 -> { leagues: League[] }
+//   GET /api/scores                  -> ScoresPayload { matches: Match[] }
+//                                      (?league=<id>&date=YYYY-MM-DD)
+//   GET /api/standings?league=<id>   -> StandingsPayload { standings: Standing[] }
+//   GET /api/match/<id>              -> MatchDetail (404 when unknown)
 //
-// All fetches use relative /api/* paths so they work as soon as the proxy
-// routes exist. Until then, fetchLeagues/fetchScores/fetchStandings/
-// fetchMatchDetail fall back to the clearly-labelled placeholder data in
-// lib/mock.ts and report `isDemo: true` so the UI can show a "Demo data"
-// badge instead of presenting mock data as real.
+// Real data only. Every fetch throws on a non-OK response (502 when the
+// upstream is down) so the UI shows its error state — there is no mock
+// fallback and no invented data anywhere in the app.
 
 import type { League, Match, MatchDetail, Standing } from "./types";
-import {
-  MOCK_LEAGUES,
-  MOCK_MATCHES,
-  MOCK_STANDINGS,
-  mockMatchDetail,
-} from "./mock";
-
-export interface ApiResult<T> {
-  data: T;
-  /** true when the data came from lib/mock.ts because the real endpoint is not up yet */
-  isDemo: boolean;
-  /** true when the real endpoint answered */
-  fromApi: boolean;
-}
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-async function tryFetch<T>(url: string): Promise<T | null> {
-  try {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail =
+      body && typeof body.error === "string" ? `: ${body.error}` : "";
+    throw new Error(`Request failed (${res.status})${detail}`);
   }
+  return (await res.json()) as T;
 }
 
-function unwrap<T>(payload: unknown): T {
-  // Accept either a bare array/object or { data: ... } envelope.
-  if (payload && typeof payload === "object" && "data" in payload) {
-    return (payload as { data: T }).data;
-  }
-  return payload as T;
-}
-
-export async function fetchLeagues(): Promise<ApiResult<League[]>> {
-  const payload = await tryFetch<unknown>("/api/leagues");
-  if (payload) return { data: unwrap<League[]>(payload), isDemo: false, fromApi: true };
-  return { data: MOCK_LEAGUES, isDemo: true, fromApi: false };
+export async function fetchLeagues(): Promise<League[]> {
+  const payload = await fetchJson<{ leagues: League[] }>("/api/leagues");
+  return payload.leagues ?? [];
 }
 
 export async function fetchScores(opts?: {
   leagueId?: string;
   date?: string;
-}): Promise<ApiResult<Match[]>> {
+}): Promise<Match[]> {
   const q = new URLSearchParams();
   if (opts?.leagueId) q.set("league", opts.leagueId);
   if (opts?.date) q.set("date", opts.date);
   const url = `/api/scores${q.toString() ? `?${q}` : ""}`;
-  const payload = await tryFetch<unknown>(url);
-  if (payload) return { data: unwrap<Match[]>(payload), isDemo: false, fromApi: true };
-
-  let data = MOCK_MATCHES;
-  if (opts?.leagueId) data = data.filter((m) => m.leagueId === opts.leagueId);
-  if (opts?.date) data = data.filter((m) => m.date === opts.date);
-  return { data, isDemo: true, fromApi: false };
+  const payload = await fetchJson<{ matches: Match[] }>(url);
+  return payload.matches ?? [];
 }
 
-export async function fetchStandings(leagueId: string): Promise<ApiResult<Standing[]>> {
-  const payload = await tryFetch<unknown>(
+export async function fetchStandings(leagueId: string): Promise<Standing[]> {
+  const payload = await fetchJson<{ standings: Standing[] }>(
     `/api/standings?league=${encodeURIComponent(leagueId)}`,
   );
-  if (payload) return { data: unwrap<Standing[]>(payload), isDemo: false, fromApi: true };
-  return {
-    data: MOCK_STANDINGS[leagueId] ?? MOCK_STANDINGS["uefa.champions"] ?? [],
-    isDemo: true,
-    fromApi: false,
-  };
+  return payload.standings ?? [];
 }
 
-export async function fetchMatchDetail(id: string): Promise<ApiResult<MatchDetail | null>> {
-  const payload = await tryFetch<unknown>(`/api/match/${encodeURIComponent(id)}`);
-  if (payload) return { data: unwrap<MatchDetail>(payload), isDemo: false, fromApi: true };
-  return { data: mockMatchDetail(id), isDemo: true, fromApi: false };
+/** Returns null when the match id is unknown (404); throws otherwise. */
+export async function fetchMatchDetail(id: string): Promise<MatchDetail | null> {
+  const res = await fetch(`/api/match/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail =
+      body && typeof body.error === "string" ? `: ${body.error}` : "";
+    throw new Error(`Request failed (${res.status})${detail}`);
+  }
+  return (await res.json()) as MatchDetail;
 }
 
 /** Today's date in YYYY-MM-DD, used as the default scores filter. */

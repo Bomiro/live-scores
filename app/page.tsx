@@ -2,14 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { fetchLeagues, fetchScores, getToday } from "@/lib/api";
-import type { ApiResult } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
 import MatchCard from "@/components/MatchCard";
 import LeagueTabs from "@/components/LeagueTabs";
 import LiveBadge from "@/components/LiveBadge";
-import { DemoDataBadge, EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
+import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 
 function sortMatches(matches: Match[]): Match[] {
   const rank = (m: Match) =>
@@ -22,25 +21,22 @@ function sortMatches(matches: Match[]): Match[] {
 export default function Home() {
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [leagues, setLeagues] = useState<League[]>([]);
-  const [leaguesDemo, setLeaguesDemo] = useState(false);
 
-  const fetcher = useCallback(async (): Promise<ApiResult<Match[]>> => {
+  const fetcher = useCallback(async (): Promise<Match[]> => {
     const [scores, leaguesRes] = await Promise.all([
       fetchScores({ date: getToday() }),
       fetchLeagues(),
     ]);
-    setLeagues(leaguesRes.data);
-    setLeaguesDemo(leaguesRes.isDemo);
+    setLeagues(leaguesRes);
     return scores;
   }, []);
 
   const { data, lastUpdated, loading, error } = useLivePoll(
     fetcher,
-    (res) => (res?.data ?? []).some(isLive),
+    (res) => (res ?? []).some(isLive),
   );
 
-  const matches = data?.data ?? [];
-  const isDemo = data?.isDemo ?? false;
+  const matches = data ?? [];
 
   const liveCount = matches.filter(isLive).length;
   const filtered = leagueId ? matches.filter((m) => m.leagueId === leagueId) : matches;
@@ -59,7 +55,6 @@ export default function Home() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight">Live Results</h1>
         {liveCount > 0 && <LiveBadge />}
-        {isDemo && <DemoDataBadge />}
         {lastUpdated && (
           <span className="ml-auto text-xs text-zinc-500">
             Last updated{" "}
@@ -84,9 +79,6 @@ export default function Home() {
           onSelect={setLeagueId}
           liveCounts={liveCounts}
         />
-      )}
-      {leaguesDemo && leagues.length === 0 && (
-        <p className="text-xs text-amber-700">League list is demo data.</p>
       )}
 
       {loading && <SkeletonGrid />}

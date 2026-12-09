@@ -1,13 +1,16 @@
 // Shared data contract for the live football results site.
 //
-// This is the shape Arch's UI expects from Spark's proxy routes:
-//   GET /api/leagues   -> League[]
-//   GET /api/scores    -> Match[]   (optionally ?league=<id>&date=YYYY-MM-DD)
-//   GET /api/standings -> Standing[] (requires ?league=<id>)
-//   GET /api/match/<id> -> MatchDetail (optional; falls back to scores data)
+// This is the shape the UI expects from the proxy routes (Spark's data
+// layer, reconciled by Zuck — the UI-facing types below are the contract,
+// the mappers in lib/espn.ts / lib/football-data.ts emit them):
+//   GET /api/leagues   -> { leagues: League[] }
+//   GET /api/scores    -> ScoresPayload  (optionally ?league=<id>&date=YYYY-MM-DD or YYYYMMDD)
+//   GET /api/standings -> StandingsPayload (requires ?league=<id>)
+//   GET /api/match/<id> -> MatchDetail
 //
 // Sources behind the proxy (per Spark): ESPN primary, Football-Data.org
-// fallback, 30s server-side cache.
+// fallback, 30s server-side cache. Scores are null while a match is
+// scheduled — we never invent scores.
 
 export type MatchStatus =
   | "scheduled"
@@ -103,4 +106,21 @@ export interface Standing {
 
 export function isLive(m: Match): boolean {
   return m.status === "live" || m.status === "halftime";
+}
+
+/** Which upstream served a payload. */
+export type DataSource = "espn" | "football-data";
+
+export interface ScoresPayload {
+  league: string;
+  /** Requested date, YYYYMMDD. */
+  date: string;
+  source: DataSource;
+  matches: Match[];
+}
+
+export interface StandingsPayload {
+  league: string;
+  source: DataSource;
+  standings: Standing[];
 }

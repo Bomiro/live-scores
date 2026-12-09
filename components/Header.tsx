@@ -17,16 +17,14 @@ const NAV = [
 function HeaderLiveStatus() {
   const [liveCount, setLiveCount] = useState(0);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const tick = async () => {
       const res = await fetchScores();
       if (cancelled) return;
-      setLiveCount(res.data.filter(isLive).length);
+      setLiveCount(res.filter(isLive).length);
       setLastUpdated(new Date());
-      setIsDemo(res.isDemo);
     };
     void tick();
     const id = setInterval(() => void tick(), 60_000);
@@ -46,7 +44,7 @@ function HeaderLiveStatus() {
         </span>
       )}
       {lastUpdated && (
-        <span className="hidden text-xs text-zinc-500 sm:inline" title={isDemo ? "Demo data" : "Live data"}>
+        <span className="hidden text-xs text-zinc-500 sm:inline" title="Live data">
           Updated {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
         </span>
       )}

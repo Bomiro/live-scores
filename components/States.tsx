@@ -47,15 +47,3 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
     </div>
   );
 }
-
-/** Visible badge shown whenever the page is rendering placeholder data. */
-export function DemoDataBadge() {
-  return (
-    <span
-      title="Placeholder data — the real API endpoints are not live yet"
-      className="rounded-full border border-amber-400 bg-amber-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-    >
-      Demo data
-    </span>
-  );
-}

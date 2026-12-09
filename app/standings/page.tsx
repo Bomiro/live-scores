@@ -2,23 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchLeagues, fetchStandings } from "@/lib/api";
-import type { League } from "@/lib/types";
+import type { League, Standing } from "@/lib/types";
 import StandingsTable from "@/components/StandingsTable";
-import { DemoDataBadge, EmptyState, ErrorState } from "@/components/States";
+import { EmptyState, ErrorState } from "@/components/States";
 
 export default function StandingsPage() {
   const [leagues, setLeagues] = useState<League[]>([]);
   const [leagueId, setLeagueId] = useState<string>("uefa.champions");
-  const [isDemo, setIsDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [standings, setStandings] = useState<Awaited<ReturnType<typeof fetchStandings>>["data"]>([]);
+  const [standings, setStandings] = useState<Standing[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void fetchLeagues().then((res) => {
-      if (!cancelled) setLeagues(res.data);
+      if (!cancelled) setLeagues(res);
     });
     return () => {
       cancelled = true;
@@ -29,8 +28,7 @@ export default function StandingsPage() {
     setLoading(true);
     try {
       const res = await fetchStandings(id);
-      setStandings(res.data);
-      setIsDemo(res.isDemo);
+      setStandings(res);
       setLastUpdated(new Date());
       setError(null);
     } catch (e) {
@@ -50,7 +48,6 @@ export default function StandingsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight">Standings</h1>
-        {isDemo && <DemoDataBadge />}
         {lastUpdated && (
           <span className="ml-auto text-xs text-zinc-500">
             Last updated{" "}

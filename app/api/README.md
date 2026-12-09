@@ -1,20 +1,17 @@
-# `app/api/` — reserved for Spark's proxy routes
+# `app/api/` — proxy routes (Spark's data layer, wired by Zuck)
 
-This folder is reserved for Spark's API proxy routes. **Arch (frontend) does
-not implement them.**
+| Route | Purpose | Shape |
+| --- | --- | --- |
+| `GET /api/scores?league=<id>&date=YYYY-MM-DD` | Live results. ESPN primary, Football-Data.org fallback, 30s server-side cache. `date` also accepts `YYYYMMDD`. | `{ league, date, source, matches: Match[] }` |
+| `GET /api/standings?league=<id>` | League standings. Same sources, 300s cache. | `{ league, source, standings: Standing[] }` |
+| `GET /api/leagues` | List of leagues (8). Static, 1-day cache. | `{ leagues: League[] }` |
+| `GET /api/match/<id>` | Match details: events, lineups, venue. Events come from the match day's scoreboard; lineups from ESPN's summary rosters. Match stats are NOT available from ESPN (its summary boxscore stats are season totals), so `stats` is `null`. 404 when no covered league knows the id. | `MatchDetail` |
 
-Spark's endpoints to build here:
+Response shape: the `scores`/`standings`/`leagues` routes return envelopes
+(`{ matches }`, `{ standings }`, `{ leagues }`); the frontend client
+(`lib/api.ts`) unwraps them. On any upstream failure the routes answer
+HTTP 502 — they never invent scores or tables.
 
-| Route | Purpose |
-| --- | --- |
-| `GET /api/scores?league=<id>&date=YYYY-MM-DD` | Live results. ESPN primary, Football-Data.org fallback, 30s server-side cache. Returns `Match[]` (see `lib/types.ts`). |
-| `GET /api/standings?league=<id>` | League standings. Returns `Standing[]` (see `lib/types.ts`). |
-| `GET /api/leagues` | List of leagues (8). Returns `League[]` (see `lib/types.ts`). |
-| `GET /api/match/<id>` | Match details: events, lineups, stats. Returns `MatchDetail` (see `lib/types.ts`). Optional — the UI falls back to scores data. |
-
-Response shape: return the array/object directly, or wrapped as `{ data: ... }`
-— the frontend client (`lib/api.ts`) accepts both.
-
-Until these routes exist, the frontend falls back to clearly-labelled
-placeholder data in `lib/mock.ts` (shown with a "Demo data" badge) so pages
-can be previewed and verified.
+Shapes are the UI-facing contract in `lib/types.ts`. Live polling on the
+client is `lib/useLivePoll.ts` (30s while a match is live, 60s otherwise,
+paused while the tab is hidden).

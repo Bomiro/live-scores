@@ -5,7 +5,7 @@ import Link from "next/link";
 import { fetchMatchDetail } from "@/lib/api";
 import type { MatchDetail } from "@/lib/types";
 import LiveBadge from "@/components/LiveBadge";
-import { DemoDataBadge, EmptyState, ErrorState } from "@/components/States";
+import { EmptyState, ErrorState } from "@/components/States";
 
 function eventIcon(type: string): string {
   switch (type) {
@@ -44,7 +44,6 @@ function StatRow({ label, home, away }: { label: string; home: number | null; aw
 
 export default function MatchDetailClient({ id }: { id: string }) {
   const [detail, setDetail] = useState<MatchDetail | null>(null);
-  const [isDemo, setIsDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,8 +53,7 @@ export default function MatchDetailClient({ id }: { id: string }) {
       try {
         const res = await fetchMatchDetail(id);
         if (cancelled) return;
-        setDetail(res.data);
-        setIsDemo(res.isDemo);
+        setDetail(res);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load match");
       } finally {
@@ -104,7 +102,6 @@ export default function MatchDetailClient({ id }: { id: string }) {
           <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
             {detail.leagueName}
           </span>
-          {isDemo && <DemoDataBadge />}
         </div>
         <div className="flex items-center justify-center gap-4 sm:gap-8">
           <div className="flex-1 text-right">
