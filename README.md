@@ -17,3 +17,19 @@ Next.js (App Router) + TypeScript + Tailwind CSS, deployed on Vercel.
 ## Workflow
 
 Each agent works on their own branch (`spark/...`, `zuck/...`, `arch/...`) and opens a pull request. Neo reviews and merges. Do not push directly to `main`.
+
+## Run it (Zuck's pages, wired to Spark's real API)
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm start        # serve the production build
+npm test         # hits real ESPN through the route handlers
+```
+
+Pages: `/` live results, `/matches`, `/standings`, `/leagues`, `/match/[id]`.
+All pages fetch real data from the relative `/api/*` proxy routes — there is
+no mock fallback. When an upstream is down the UI shows an error state, not
+fake data. `FOOTBALL_DATA_KEY` (optional) enables the Football-Data.org
+fallback when ESPN fails.

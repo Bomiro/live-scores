@@ -1,0 +1,105 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { fetchLeagues, fetchStandings } from "@/lib/api";
+import type { League, Standing } from "@/lib/types";
+import StandingsTable from "@/components/StandingsTable";
+import { EmptyState, ErrorState } from "@/components/States";
+
+export default function StandingsPage() {
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [leagueId, setLeagueId] = useState<string>("uefa.champions");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [standings, setStandings] = useState<Standing[]>([]);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchLeagues().then((res) => {
+      if (!cancelled) setLeagues(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const load = useCallback(async (id: string) => {
+    setLoading(true);
+    try {
+      const res = await fetchStandings(id);
+      setStandings(res);
+      setLastUpdated(new Date());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load standings");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(leagueId);
+  }, [leagueId, load]);
+
+  const selected = leagues.find((l) => l.id === leagueId);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-extrabold tracking-tight">Standings</h1>
+        {lastUpdated && (
+          <span className="ml-auto text-xs text-zinc-500">
+            Last updated{" "}
+            {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          </span>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor="league-picker" className="mb-1 block text-sm font-medium text-zinc-600">
+          League
+        </label>
+        <select
+          id="league-picker"
+          value={leagueId}
+          onChange={(e) => setLeagueId(e.target.value)}
+          className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium sm:w-80 dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          {leagues.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name} ({l.country})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {loading && (
+        <div className="animate-pulse space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-6 rounded bg-zinc-200 dark:bg-zinc-800" />
+          ))}
+        </div>
+      )}
+      {error && !loading && (
+        <ErrorState message={error} onRetry={() => void load(leagueId)} />
+      )}
+      {!loading && !error && standings.length === 0 && (
+        <EmptyState
+          title="No standings yet"
+          message="This league has no table data available right now."
+        />
+      )}
+      {!loading && !error && standings.length > 0 && (
+        <>
+          {selected && (
+            <h2 className="text-lg font-bold">
+              {selected.name} <span className="font-normal text-zinc-500">· {selected.country}</span>
+            </h2>
+          )}
+          <StandingsTable standings={standings} />
+        </>
+      )}
+    </div>
+  );
+}
