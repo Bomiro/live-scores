@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchLeagues, fetchScores } from "@/lib/api";
+import { fetchAllScores, fetchLeagues } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
@@ -43,7 +43,7 @@ export default function MatchesPage() {
   const fetcher = useCallback(async (): Promise<Match[]> => {
     if (!date) return [];
     const [scores, leaguesRes] = await Promise.all([
-      fetchScores({ date }),
+      fetchAllScores({ date }),
       fetchLeagues(),
     ]);
     setLeagues(leaguesRes);
