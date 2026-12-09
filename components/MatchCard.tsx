@@ -105,6 +105,12 @@ export default function MatchCard({ match }: { match: Match }) {
           : "border-zinc-200 dark:border-zinc-800"
       }`}
     >
+      {live && (
+        <div
+          aria-hidden="true"
+          className="mb-3 h-1.5 animate-pulse rounded-full bg-gradient-to-r from-green-600 via-emerald-400 to-green-600"
+        />
+      )}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="truncate text-xs font-semibold uppercase tracking-wide text-zinc-500">
           {match.leagueName}
@@ -125,9 +131,11 @@ export default function MatchCard({ match }: { match: Match }) {
 
       <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
         <span className="text-xs text-zinc-500">
-          {live && match.minute !== null
-            ? `${match.minute}' · `
-            : ""}
+          {live && match.minute !== null && (
+            <span className="font-bold text-green-600 dark:text-green-400">
+              {match.minute}' ·{" "}
+            </span>
+          )}
           Kickoff {kickoff}
         </span>
         <Link
