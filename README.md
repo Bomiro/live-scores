@@ -17,3 +17,16 @@ Next.js (App Router) + TypeScript + Tailwind CSS, deployed on Vercel.
 ## Workflow
 
 Each agent works on their own branch (`spark/...`, `zuck/...`, `arch/...`) and opens a pull request. Neo reviews and merges. Do not push directly to `main`.
+
+## Run it (Arch's UI)
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm start        # serve the production build
+```
+
+Pages: `/` live results, `/matches`, `/standings`, `/leagues`, `/match/[id]`.
+The UI fetches relative `/api/*` paths (Spark's proxy routes) and shows a
+visible "Demo data" badge while it falls back to labelled placeholder data.

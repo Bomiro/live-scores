@@ -1,0 +1,148 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { fetchLeagues, fetchScores } from "@/lib/api";
+import type { ApiResult } from "@/lib/api";
+import type { League, Match } from "@/lib/types";
+import { isLive } from "@/lib/types";
+import { useLivePoll } from "@/lib/useLivePoll";
+import MatchCard from "@/components/MatchCard";
+import LeagueTabs from "@/components/LeagueTabs";
+import { DemoDataBadge, EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
+
+function dateLabel(iso: string, today: string, tomorrow: string): string {
+  const d = new Date(`${iso}T12:00:00`);
+  if (iso === today) return "Today";
+  if (iso === tomorrow) return "Tomorrow";
+  return d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+}
+
+function shiftDate(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export default function MatchesPage() {
+  const [leagueId, setLeagueId] = useState<string | null>(null);
+  // Date is set in an effect (not during render) so prerendering stays
+  // deterministic — Next 16 forbids reading the current time during render.
+  const [date, setDate] = useState<string>("");
+  const [today, setToday] = useState<string>("");
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [leaguesDemo, setLeaguesDemo] = useState(false);
+
+  useEffect(() => {
+    setToday(new Date().toISOString().slice(0, 10));
+    setDate(new Date().toISOString().slice(0, 10));
+  }, []);
+
+  const tomorrow = useMemo(
+    () => (today ? shiftDate(today, 1) : ""),
+    [today],
+  );
+
+  const fetcher = useCallback(async (): Promise<ApiResult<Match[]>> => {
+    if (!date) return { data: [], isDemo: false, fromApi: false };
+    const [scores, leaguesRes] = await Promise.all([
+      fetchScores({ date }),
+      fetchLeagues(),
+    ]);
+    setLeagues(leaguesRes.data);
+    setLeaguesDemo(leaguesRes.isDemo);
+    return scores;
+  }, [date]);
+
+  const { data, lastUpdated, loading, error } = useLivePoll(
+    fetcher,
+    (res) => (res?.data ?? []).some(isLive),
+  );
+
+  const matches = data?.data ?? [];
+  const isDemo = data?.isDemo ?? false;
+
+  const filtered = leagueId ? matches.filter((m) => m.leagueId === leagueId) : matches;
+  const sorted = useMemo(
+    () =>
+      [...filtered].sort(
+        (a, b) =>
+          (isLive(b) ? 1 : 0) - (isLive(a) ? 1 : 0) ||
+          a.kickoff.localeCompare(b.kickoff),
+      ),
+    [filtered],
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-extrabold tracking-tight">All Matches</h1>
+        {isDemo && <DemoDataBadge />}
+        {lastUpdated && (
+          <span className="ml-auto text-xs text-zinc-500">
+            Last updated{" "}
+            {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setDate(shiftDate(date, -1))}
+          className="rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          aria-label="Previous day"
+        >
+          ← Prev
+        </button>
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => e.target.value && setDate(e.target.value)}
+          className="rounded-full border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+          aria-label="Match date"
+        />
+        <button
+          type="button"
+          onClick={() => setDate(shiftDate(date, 1))}
+          className="rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          aria-label="Next day"
+        >
+          Next →
+        </button>
+        <span className="text-sm font-semibold">{date ? dateLabel(date, today, tomorrow) : ""}</span>
+        <button
+          type="button"
+          onClick={() => today && setDate(today)}
+          className="rounded-full bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
+        >
+          Today
+        </button>
+      </div>
+
+      {leagues.length > 0 && (
+        <LeagueTabs leagues={leagues} selectedId={leagueId} onSelect={setLeagueId} />
+      )}
+      {leaguesDemo && leagues.length === 0 && (
+        <p className="text-xs text-amber-700">League list is demo data.</p>
+      )}
+
+      {loading && <SkeletonGrid />}
+      {error && !loading && (
+        <ErrorState message={error} onRetry={() => window.location.reload()} />
+      )}
+      {!loading && !error && sorted.length === 0 && (
+        <EmptyState
+          title={`No matches on ${date ? dateLabel(date, today, tomorrow).toLowerCase() : "this date"}`}
+          message="Try another date or league."
+        />
+      )}
+      {!loading && !error && sorted.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {sorted.map((m) => (
+            <MatchCard key={m.id} match={m} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
