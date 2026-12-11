@@ -8,12 +8,21 @@
 //   the eng.1 default.
 //   GET /api/standings?league=<id>   -> StandingsPayload { standings: Standing[] }
 //   GET /api/match/<id>              -> MatchDetail (404 when unknown)
+//   GET /api/team/<id>?league=<id>   -> TeamPayload (404 when unknown)
+//   GET /api/league/<id>             -> LeaguePayload (404 when not covered)
 //
 // Real data only. Every fetch throws on a non-OK response (502 when the
 // upstream is down) so the UI shows its error state — there is no mock
 // fallback and no invented data anywhere in the app.
 
-import type { League, Match, MatchDetail, Standing } from "./types";
+import type {
+  League,
+  LeaguePayload,
+  Match,
+  MatchDetail,
+  Standing,
+  TeamPayload,
+} from "./types";
 import { LEAGUE_LIST } from "./leagues";
 
 function todayISO(): string {
@@ -103,6 +112,51 @@ export async function fetchMatchDetail(id: string): Promise<MatchDetail | null> 
     throw new Error(`Request failed (${res.status})${detail}`);
   }
   return (await res.json()) as MatchDetail;
+}
+
+/**
+ * Team page data: info, standing row, upcoming fixtures (soonest
+ * first) and results (most recent first) in one league. Pass the
+ * leagueId the user clicked from; omitted, the team's default league
+ * is used. Returns null when the team id is unknown (404).
+ */
+export async function fetchTeamDetail(
+  teamId: string,
+  leagueId?: string,
+): Promise<TeamPayload | null> {
+  const q = leagueId ? `?league=${encodeURIComponent(leagueId)}` : "";
+  const res = await fetch(`/api/team/${encodeURIComponent(teamId)}${q}`, {
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail =
+      body && typeof body.error === "string" ? `: ${body.error}` : "";
+    throw new Error(`Request failed (${res.status})${detail}`);
+  }
+  return (await res.json()) as TeamPayload;
+}
+
+/**
+ * League page data: info, standings, recent results (most recent
+ * first) and upcoming fixtures (soonest first) around today.
+ * Returns null for a league we do not cover (404).
+ */
+export async function fetchLeagueDetail(
+  leagueId: string,
+): Promise<LeaguePayload | null> {
+  const res = await fetch(`/api/league/${encodeURIComponent(leagueId)}`, {
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail =
+      body && typeof body.error === "string" ? `: ${body.error}` : "";
+    throw new Error(`Request failed (${res.status})${detail}`);
+  }
+  return (await res.json()) as LeaguePayload;
 }
 
 /** Today's date in YYYY-MM-DD, used as the default scores filter. */
