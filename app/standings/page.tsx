@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchLeagues, fetchStandings } from "@/lib/api";
 import type { League, Standing } from "@/lib/types";
 import StandingsTable from "@/components/StandingsTable";
+import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
 
 export default function StandingsPage() {
@@ -93,7 +94,8 @@ export default function StandingsPage() {
       {!loading && !error && standings.length > 0 && (
         <>
           {selected && (
-            <h2 className="text-lg font-bold">
+            <h2 className="flex items-center gap-2.5 text-lg font-bold">
+              <LeagueLogo leagueId={selected.id} logo={selected.logo} name={selected.name} size={30} />
               {selected.name} <span className="font-normal text-zinc-500">· {selected.country}</span>
             </h2>
           )}

@@ -1,4 +1,5 @@
 import type { Standing } from "@/lib/types";
+import { TeamCrest } from "./Logos";
 
 const FORM_COLOR: Record<string, string> = {
   W: "bg-emerald-500 text-white",
@@ -39,7 +40,12 @@ export default function StandingsTable({ standings }: { standings: Standing[] })
               className="border-b border-zinc-100 last:border-0 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/50"
             >
               <td className="px-3 py-2.5 font-semibold tabular-nums">{row.position}</td>
-              <td className="px-3 py-2.5 font-semibold">{row.team.name}</td>
+              <td className="px-3 py-2.5">
+                <span className="flex items-center gap-2.5 font-semibold">
+                  <TeamCrest team={row.team} size={28} />
+                  <span className="min-w-0 truncate">{row.team.name}</span>
+                </span>
+              </td>
               <td className="px-2 py-2.5 text-center tabular-nums">{row.played}</td>
               <td className="px-2 py-2.5 text-center tabular-nums">{row.won}</td>
               <td className="px-2 py-2.5 text-center tabular-nums">{row.drawn}</td>

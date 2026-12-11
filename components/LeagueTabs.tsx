@@ -1,4 +1,5 @@
 import type { League } from "@/lib/types";
+import { LeagueLogo } from "./Logos";
 
 interface LeagueTabsProps {
   leagues: League[];
@@ -8,7 +9,7 @@ interface LeagueTabsProps {
 }
 
 export default function LeagueTabs({ leagues, selectedId, onSelect, liveCounts }: LeagueTabsProps) {
-  const tab = (id: string | null, label: string) => {
+  const tab = (id: string | null, label: string, logo?: string) => {
     const active = selectedId === id;
     const live = id ? liveCounts?.[id] ?? 0 : 0;
     return (
@@ -23,6 +24,7 @@ export default function LeagueTabs({ leagues, selectedId, onSelect, liveCounts }
             : "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
         }`}
       >
+        {id && <LeagueLogo leagueId={id} logo={logo} name={label} size={18} />}
         {label}
         {live > 0 && (
           <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
@@ -36,7 +38,7 @@ export default function LeagueTabs({ leagues, selectedId, onSelect, liveCounts }
   return (
     <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {tab(null, "All leagues")}
-      {leagues.map((l) => tab(l.id, l.name))}
+      {leagues.map((l) => tab(l.id, l.name, l.logo))}
     </div>
   );
 }

@@ -47,9 +47,40 @@ export function resolveLeague(value: string | null): string {
   return value && LEAGUES[value] ? value : DEFAULT_LEAGUE;
 }
 
+/**
+ * ESPN league logo ids, verified against the live scoreboard API
+ * (leagues[0].logos[0].href): https://a.espncdn.com/i/leaguelogos/soccer/500/<id>.png
+ * eng.1=23, esp.1=15, ita.1=12, ger.1=10, fra.1=9,
+ * uefa.champions=2, uefa.europa=2310, uefa.europa.conf=20296.
+ */
+export const LEAGUE_LOGO_IDS: Record<string, number> = {
+  "eng.1": 23,
+  "esp.1": 15,
+  "ita.1": 12,
+  "ger.1": 10,
+  "fra.1": 9,
+  "uefa.champions": 2,
+  "uefa.europa": 2310,
+  "uefa.europa.conf": 20296,
+};
+
+/** Logo URL for a league slug, or undefined when the league has none. */
+export function leagueLogoUrl(leagueId: string): string | undefined {
+  const n = LEAGUE_LOGO_IDS[leagueId];
+  return n === undefined
+    ? undefined
+    : `https://a.espncdn.com/i/leaguelogos/soccer/500/${n}.png`;
+}
+
 /** The UI-facing League shape for one covered league. */
 export function toLeague(info: LeagueInfo): League {
-  return { id: info.id, name: info.name, country: info.country, code: info.id };
+  return {
+    id: info.id,
+    name: info.name,
+    country: info.country,
+    code: info.id,
+    logo: leagueLogoUrl(info.id),
+  };
 }
 
 export function leagueList(): League[] {

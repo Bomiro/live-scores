@@ -7,6 +7,7 @@ import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
 import MatchCard from "@/components/MatchCard";
 import LeagueTabs from "@/components/LeagueTabs";
+import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 
 function dateLabel(iso: string, today: string, tomorrow: string): string {
@@ -162,7 +163,8 @@ export default function MatchesPage() {
         <div className="space-y-6">
           {grouped.map(([id, group]) => (
             <section key={id} aria-label={leagueName(id, group[0].leagueName)}>
-              <div className="mb-3 flex items-baseline gap-2 border-b border-zinc-200 pb-2 dark:border-zinc-800">
+              <div className="mb-3 flex items-center gap-2 border-b border-zinc-200 pb-2 dark:border-zinc-800">
+                <LeagueLogo leagueId={id} logo={leagues.find((l) => l.id === id)?.logo} name={leagueName(id, group[0].leagueName)} size={26} />
                 <h2 className="text-lg font-bold tracking-tight">
                   {leagueName(id, group[0].leagueName)}
                 </h2>

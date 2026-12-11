@@ -5,6 +5,7 @@ import Link from "next/link";
 import { fetchMatchDetail } from "@/lib/api";
 import type { MatchDetail } from "@/lib/types";
 import LiveBadge from "@/components/LiveBadge";
+import { LeagueLogo, TeamCrest } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
 
 function eventIcon(type: string): string {
@@ -99,13 +100,15 @@ export default function MatchDetailClient({ id }: { id: string }) {
 
       <div className="rounded-xl border border-zinc-200 bg-white p-5 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-2 flex items-center justify-center gap-2">
+          <LeagueLogo leagueId={detail.leagueId} name={detail.leagueName} size={22} />
           <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
             {detail.leagueName}
           </span>
         </div>
         <div className="flex items-center justify-center gap-4 sm:gap-8">
-          <div className="flex-1 text-right">
-            <p className="text-lg font-extrabold sm:text-2xl">{detail.homeTeam.name}</p>
+          <div className="flex flex-1 flex-col items-end gap-2">
+            <TeamCrest team={detail.homeTeam} size={56} />
+            <p className="text-right text-lg font-extrabold sm:text-2xl">{detail.homeTeam.name}</p>
           </div>
           <div className="shrink-0">
             <p className="text-3xl font-extrabold tabular-nums sm:text-4xl">
@@ -117,8 +120,9 @@ export default function MatchDetailClient({ id }: { id: string }) {
               <p className="mt-1 text-sm font-semibold text-zinc-500">{detail.statusLabel}</p>
             )}
           </div>
-          <div className="flex-1 text-left">
-            <p className="text-lg font-extrabold sm:text-2xl">{detail.awayTeam.name}</p>
+          <div className="flex flex-1 flex-col items-start gap-2">
+            <TeamCrest team={detail.awayTeam} size={56} />
+            <p className="text-left text-lg font-extrabold sm:text-2xl">{detail.awayTeam.name}</p>
           </div>
         </div>
         <p className="mt-3 text-sm text-zinc-500">
@@ -179,7 +183,10 @@ export default function MatchDetailClient({ id }: { id: string }) {
                 key={team.id}
                 className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
               >
-                <h3 className="mb-2 font-bold">{team.name}</h3>
+                <h3 className="mb-2 flex items-center gap-2 font-bold">
+                  <TeamCrest team={team} size={24} />
+                  {team.name}
+                </h3>
                 <ul className="space-y-1.5 text-sm">
                   {players.map((p) => (
                     <li key={p.name} className="flex justify-between gap-2">
