@@ -7,15 +7,19 @@
 
 import type {
   DataSource,
+  LeaguePayload,
   MatchDetail,
   ScoresPayload,
   StandingsPayload,
+  TeamPayload,
 } from "./types";
-import { resolveLeague } from "./leagues";
+import { LEAGUES, resolveLeague, toLeague } from "./leagues";
 import {
+  fetchLeagueMatchesFromEspn,
   fetchMatchDetailFromEspn,
   fetchScoresFromEspn,
   fetchStandingsFromEspn,
+  fetchTeamFromEspn,
 } from "./espn";
 import {
   fetchScoresFromFootballData,
@@ -103,4 +107,69 @@ export async function getMatchDetail(id: string): Promise<MatchDetail | null> {
     console.error("[match] ESPN failed:", (err as Error).message);
     throw new Error("upstream unavailable");
   }
+}
+
+/**
+ * Team page: info + upcoming fixtures + results in one league, plus
+ * the team's row in that league's table when it has one. ESPN only —
+ * Football-Data.org team ids are a different namespace, so a fallback
+ * would mix ids. Returns null when ESPN does not know the id (route
+ * answers 404). `leagueParam` null/invalid = the team's default league.
+ */
+export async function getTeamDetail(
+  id: string,
+  leagueParam: string | null,
+): Promise<TeamPayload | null> {
+  const league =
+    leagueParam && LEAGUES[leagueParam] ? leagueParam : null;
+  let page;
+  try {
+    page = await fetchTeamFromEspn(id, league);
+  } catch (err) {
+    console.error("[team] ESPN failed:", (err as Error).message);
+    throw new Error("upstream unavailable");
+  }
+  if (!page) return null;
+
+  // Standing is best-effort: a cup pairing or a table outage must not
+  // sink the whole team page.
+  let standing = null;
+  try {
+    const table = await fetchStandingsFromEspn(page.league.id);
+    standing = table.find((row) => row.team.id === String(id)) ?? null;
+  } catch (err) {
+    console.error("[team] standings failed:", (err as Error).message);
+  }
+  return { source: "espn", ...page, standing };
+}
+
+/**
+ * League page in one call: info, table, recent results and upcoming
+ * fixtures around today. Returns null for a league we do not cover
+ * (route answers 404). Standings are best-effort ([] on failure);
+ * matches failing entirely throws so the route answers 502.
+ */
+export async function getLeagueDetail(
+  leagueId: string,
+): Promise<LeaguePayload | null> {
+  const info = LEAGUES[leagueId];
+  if (!info) return null;
+  const todayISO = new Date().toISOString().slice(0, 10);
+
+  const [matches, standings] = await Promise.all([
+    fetchLeagueMatchesFromEspn(leagueId, todayISO).catch((err) => {
+      console.error("[league] ESPN matches failed:", (err as Error).message);
+      throw new Error("upstream unavailable");
+    }),
+    getStandings(leagueId)
+      .then((p) => p.standings)
+      .catch(() => []),
+  ]);
+  return {
+    source: "espn",
+    league: toLeague(info),
+    standings,
+    upcoming: matches.upcoming,
+    results: matches.results,
+  };
 }

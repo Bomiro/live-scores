@@ -11,6 +11,9 @@
 //   so stats are null until the match-stat keys appear — we never
 //   present season totals as match stats. Head-to-head comes from the
 //   summary's `seasonseries` entry of type "head-to-head".
+// Team page: /apis/site/v2/sports/soccer/<league>/teams/<id> plus
+//   .../teams/<id>/schedule (results; ?fixture=true for upcoming).
+// League page matches: scoreboard calendar -> last/next matchdays.
 //
 // All mappers emit the UI-facing contract in lib/types.ts (Arch's shapes,
 // reconciled by Zuck): Team objects, minute as a number, halftime /
@@ -27,8 +30,10 @@ import type {
   MatchStatus,
   Standing,
   Team,
+  TeamInfo,
 } from "./types";
-import { LEAGUES } from "./leagues";
+import { LEAGUES, toLeague } from "./leagues";
+import type { League } from "./types";
 
 async function fetchJson(url: string, headers: Record<string, string>) {
   const res = await fetch(url, { headers });
@@ -70,7 +75,13 @@ function espnTeam(team: any): Team {
 }
 
 function scoreOf(c: any): number | null {
-  return c && c.score != null && c.score !== "" ? Number(c.score) : null;
+  if (!c || c.score == null || c.score === "") return null;
+  // Scoreboard: score is a string ("2"). Team schedule: score is an
+  // object ({ value: 2, displayValue: "2" }) and null before kickoff.
+  const raw =
+    typeof c.score === "object" ? (c.score.value ?? c.score.displayValue) : c.score;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
 }
 
 /**
@@ -109,7 +120,16 @@ export function espnMatch(
     kickoff,
     minute,
     status: state,
-    statusLabel: type.detail || status.displayClock || kickoff,
+    // Scheduled detail on the team schedule is a long sentence
+    // ("Sun, December 13th at 9:00 AM EST"); the UI wants a short
+    // label, so fall back to the UTC kickoff time for those.
+    statusLabel:
+      state === "scheduled" &&
+      typeof type.detail === "string" &&
+      type.detail.length > 12 &&
+      kickoff.length >= 16
+        ? kickoff.slice(11, 16)
+        : type.detail || status.displayClock || kickoff,
     date: kickoff ? kickoff.slice(0, 10) : "",
   };
 }
@@ -446,5 +466,178 @@ export async function fetchMatchDetailFromEspn(
     stats: espnMatchStats(data.boxscore),
     headToHead: espnHeadToHead(data),
     venue: data.gameInfo?.venue?.fullName || undefined,
+  };
+}
+
+// ---- Team page ----------------------------------------------------------
+// Team info: /apis/site/v2/sports/soccer/<league>/teams/<id>
+//   Unknown ids answer HTTP 200 with {} — no team block means not found.
+//   The league in the path scopes standingSummary/record; the team's
+//   own competition is team.defaultLeague.slug (works via any league
+//   path, so it doubles as discovery when the UI passes no ?league=).
+// Fixtures/results: .../teams/<id>/schedule
+//   Default = results so far this season in that league;
+//   ?fixture=true = upcoming fixtures. Both are Match-shaped events
+//   whose league block names the competition.
+
+export interface EspnTeamPage {
+  league: League;
+  team: TeamInfo;
+  upcoming: Match[];
+  results: Match[];
+}
+
+function espnTeamInfo(team: any): TeamInfo {
+  const base = espnTeam(team);
+  const out: TeamInfo = { ...base };
+  if (team?.nickname) out.nickname = team.nickname;
+  if (team?.location) out.location = team.location;
+  if (typeof team?.color === "string" && /^[0-9a-f]{6}$/i.test(team.color)) {
+    out.color = `#${team.color.toLowerCase()}`;
+  }
+  if (team?.standingSummary) out.standingSummary = team.standingSummary;
+  return out;
+}
+
+async function fetchTeamSchedule(
+  league: string,
+  id: string,
+  fixture: boolean,
+): Promise<Match[]> {
+  const url =
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/` +
+    `${encodeURIComponent(league)}/teams/${encodeURIComponent(id)}/schedule` +
+    (fixture ? "?fixture=true" : "");
+  const data = await fetchJson(url, { Accept: "application/json" });
+  const events = Array.isArray(data.events) ? data.events : [];
+  return events.map((e: any) =>
+    espnMatch(
+      e,
+      e.league?.slug || league,
+      e.league?.name || LEAGUES[league]?.name || league,
+    ),
+  );
+}
+
+/**
+ * Team page data from ESPN. `league` null = discover the team's
+ * default league first. Returns null when ESPN does not know the id.
+ */
+export async function fetchTeamFromEspn(
+  id: string,
+  league: string | null,
+): Promise<EspnTeamPage | null> {
+  const probeLeague = league ?? "eng.1";
+  const url =
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/` +
+    `${encodeURIComponent(probeLeague)}/teams/${encodeURIComponent(id)}`;
+  const data = await fetchJson(url, { Accept: "application/json" });
+  const team = data?.team;
+  if (!team || String(team.id) !== String(id)) return null;
+
+  const defaultSlug: string | undefined = team.defaultLeague?.slug;
+  const resolved =
+    league ?? (defaultSlug && LEAGUES[defaultSlug] ? defaultSlug : probeLeague);
+
+  // When discovery landed on another league, re-read the team under it
+  // so standingSummary/record describe that competition; if that read
+  // fails, keep the probe payload rather than sinking the page.
+  let teamBlock = team;
+  if (resolved !== probeLeague) {
+    try {
+      const again = await fetchJson(
+        `https://site.api.espn.com/apis/site/v2/sports/soccer/` +
+          `${encodeURIComponent(resolved)}/teams/${encodeURIComponent(id)}`,
+        { Accept: "application/json" },
+      );
+      if (again?.team) teamBlock = again.team;
+    } catch {
+      // keep probe payload
+    }
+  }
+
+  const [upcomingRaw, resultsRaw] = await Promise.all([
+    fetchTeamSchedule(resolved, id, true),
+    fetchTeamSchedule(resolved, id, false),
+  ]);
+  const byKickoff = (a: Match, b: Match) => a.kickoff.localeCompare(b.kickoff);
+  return {
+    league: toLeague(LEAGUES[resolved]),
+    team: espnTeamInfo(teamBlock),
+    upcoming: upcomingRaw
+      .filter((m) => m.status !== "finished")
+      .sort(byKickoff),
+    results: resultsRaw
+      .filter((m) => m.status === "finished")
+      .sort((a, b) => byKickoff(b, a)),
+  };
+}
+
+// ---- League page matches ------------------------------------------------
+// The scoreboard takes ONE date (a YYYYMMDD-YYYYMMDD range is HTTP
+// 400), but its league block carries `calendar`: every match date of
+// the season. So: one call for the calendar, then fetch the last few
+// matchdays up to today and the next few after today — recent results
+// and upcoming fixtures for the league page, sparse cups included.
+
+const LEAGUE_MATCHDAYS_BACK = 5;
+const LEAGUE_MATCHDAYS_FORWARD = 5;
+
+export async function fetchLeagueMatchesFromEspn(
+  league: string,
+  todayISO: string, // YYYY-MM-DD
+): Promise<{ upcoming: Match[]; results: Match[] }> {
+  const compact = todayISO.replaceAll("-", "");
+  const base =
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/` +
+    `${encodeURIComponent(league)}/scoreboard`;
+  const first = await fetchJson(`${base}?dates=${compact}`, {
+    Accept: "application/json",
+  });
+  const calendar: string[] = (
+    Array.isArray(first.leagues?.[0]?.calendar)
+      ? first.leagues[0].calendar
+      : []
+  )
+    .map((d: unknown) => (typeof d === "string" ? d.slice(0, 10) : ""))
+    .filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort();
+  const past = calendar.filter((d) => d <= todayISO).slice(-LEAGUE_MATCHDAYS_BACK);
+  const future = calendar
+    .filter((d) => d > todayISO)
+    .slice(0, LEAGUE_MATCHDAYS_FORWARD);
+  const days = [...new Set([...past, todayISO, ...future])];
+
+  const perDay = await Promise.all(
+    days.map(async (day) => {
+      if (day === todayISO) {
+        const events = Array.isArray(first.events) ? first.events : [];
+        const block = Array.isArray(first.leagues) ? first.leagues[0] : null;
+        return events.map((e: any) =>
+          espnMatch(e, block?.slug || league, block?.name || LEAGUES[league]?.name || league),
+        ) as Match[];
+      }
+      try {
+        return await fetchScoresFromEspn(league, day.replaceAll("-", ""));
+      } catch {
+        return [] as Match[]; // one bad day does not sink the page
+      }
+    }),
+  );
+  const seen = new Set<string>();
+  const all: Match[] = [];
+  for (const m of perDay.flat()) {
+    if (!seen.has(m.id)) {
+      seen.add(m.id);
+      all.push(m);
+    }
+  }
+  const byKickoff = (a: Match, b: Match) => a.kickoff.localeCompare(b.kickoff);
+  return {
+    // Live/halftime sit at the front: they kicked off earliest.
+    upcoming: all.filter((m) => m.status !== "finished").sort(byKickoff),
+    results: all
+      .filter((m) => m.status === "finished")
+      .sort((a, b) => byKickoff(b, a)),
   };
 }
