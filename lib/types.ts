@@ -81,13 +81,42 @@ export interface MatchStats {
   cornersAway: number | null;
   foulsHome: number | null;
   foulsAway: number | null;
+  offsidesHome: number | null;
+  offsidesAway: number | null;
+  savesHome: number | null;
+  savesAway: number | null;
+}
+
+export interface HeadToHeadMatch {
+  id: string;
+  date: string; // YYYY-MM-DD
+  homeTeam: Team;
+  awayTeam: Team;
+  homeScore: number | null;
+  awayScore: number | null;
+}
+
+export interface HeadToHead {
+  /** e.g. "ARS leads series 4-1" — empty when ESPN gives no summary. */
+  summary: string;
+  /** e.g. "1-4" (home-away wins), when ESPN gives one. */
+  seriesScore?: string;
+  matches: HeadToHeadMatch[];
 }
 
 export interface MatchDetail extends Match {
   events: MatchEvent[];
+  /** Starting XI. */
   lineupHome: LineupPlayer[];
   lineupAway: LineupPlayer[];
+  /** Substitutes (non-starters on the roster). Empty when unavailable. */
+  subsHome: LineupPlayer[];
+  subsAway: LineupPlayer[];
+  /** Real match stats when ESPN reports them (finished/live matches);
+      null before kickoff or when the data is missing. */
   stats: MatchStats | null;
+  /** Past meetings between the two teams; null when ESPN has none. */
+  headToHead: HeadToHead | null;
   venue?: string;
   referee?: string;
 }

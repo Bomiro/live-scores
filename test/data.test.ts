@@ -175,8 +175,30 @@ const STATUSES = [
         Array.isArray(d.events) &&
         Array.isArray(d.lineupHome) &&
         Array.isArray(d.lineupAway) &&
-        d.stats === null,
+        Array.isArray(d.subsHome) &&
+        Array.isArray(d.subsAway) &&
+        (d.stats === null ||
+          (typeof d.stats.possessionHome === "number" &&
+            typeof d.stats.shotsHome === "number" &&
+            typeof d.stats.shotsOnTargetHome === "number")) &&
+        (d.headToHead === null ||
+          (typeof d.headToHead.summary === "string" &&
+            Array.isArray(d.headToHead.matches))),
       JSON.stringify(d).slice(0, 160),
+    );
+    // A finished match reports real match stats (not season totals) and
+    // past meetings; both were verified against ESPN's summary payload.
+    check(
+      "match detail stats present for finished match",
+      d.stats !== null &&
+        typeof d.stats.possessionHome === "number" &&
+        typeof d.stats.shotsHome === "number",
+      `poss=${d.stats?.possessionHome} shots=${d.stats?.shotsHome}`,
+    );
+    check(
+      "match detail head-to-head present",
+      d.headToHead !== null && Array.isArray(d.headToHead.matches),
+      `${d.headToHead?.matches?.length ?? 0} meetings: ${d.headToHead?.summary ?? "-"}`,
     );
     console.log(
       "  detail:",
@@ -189,6 +211,12 @@ const STATUSES = [
       d.lineupHome?.length,
       "+",
       d.lineupAway?.length,
+      "| subs:",
+      d.subsHome?.length,
+      "+",
+      d.subsAway?.length,
+      "| h2h:",
+      d.headToHead?.matches?.length ?? 0,
       "| venue:",
       d.venue ?? "-",
     );

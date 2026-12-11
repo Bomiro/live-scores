@@ -1,8 +1,9 @@
 // GET /api/match/<id>
 // Match detail proxy (Zuck's part, built on Spark's ESPN layer).
-// Events + lineups come from ESPN's summary/scoreboard endpoints; match
-// stats are NOT available from ESPN (its summary boxscore stats are
-// season totals), so stats is always null rather than faked.
+// Events, lineups (XI + substitutes), match stats and head-to-head
+// come from ESPN's summary/scoreboard endpoints. Stats are null before
+// kickoff (the pre-match boxscore holds season totals only) and when
+// ESPN does not report them — the UI says so instead of faking them.
 // 404 when no covered league knows the id (e.g. a Football-Data.org id
 // from the fallback source); 502 when the upstream is down.
 

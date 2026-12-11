@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchMatchDetail } from "@/lib/api";
-import type { MatchDetail } from "@/lib/types";
+import type { LineupPlayer, MatchDetail } from "@/lib/types";
 import LiveBadge from "@/components/LiveBadge";
 import { LeagueLogo, TeamCrest } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
@@ -176,9 +176,9 @@ export default function MatchDetailClient({ id }: { id: string }) {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {[
-              { team: detail.homeTeam, players: detail.lineupHome },
-              { team: detail.awayTeam, players: detail.lineupAway },
-            ].map(({ team, players }) => (
+              { team: detail.homeTeam, xi: detail.lineupHome, subs: detail.subsHome },
+              { team: detail.awayTeam, xi: detail.lineupAway, subs: detail.subsAway },
+            ].map(({ team, xi, subs }) => (
               <div
                 key={team.id}
                 className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
@@ -187,17 +187,10 @@ export default function MatchDetailClient({ id }: { id: string }) {
                   <TeamCrest team={team} size={24} />
                   {team.name}
                 </h3>
-                <ul className="space-y-1.5 text-sm">
-                  {players.map((p) => (
-                    <li key={p.name} className="flex justify-between gap-2">
-                      <span>
-                        {p.number ? <span className="mr-2 text-zinc-400">{p.number}</span> : null}
-                        {p.name}
-                      </span>
-                      <span className="text-zinc-500">{p.position}</span>
-                    </li>
-                  ))}
-                </ul>
+                <LineupList title="Starting XI" players={xi} />
+                {subs.length > 0 && (
+                  <LineupList title="Substitutes" players={subs} />
+                )}
               </div>
             ))}
           </div>
@@ -217,9 +210,83 @@ export default function MatchDetailClient({ id }: { id: string }) {
             <StatRow label="Shots on target" home={stats.shotsOnTargetHome} away={stats.shotsOnTargetAway} />
             <StatRow label="Corners" home={stats.cornersHome} away={stats.cornersAway} />
             <StatRow label="Fouls" home={stats.foulsHome} away={stats.foulsAway} />
+            <StatRow label="Offsides" home={stats.offsidesHome} away={stats.offsidesAway} />
+            <StatRow label="Saves" home={stats.savesHome} away={stats.savesAway} />
           </div>
         )}
       </section>
+
+      <section>
+        <h2 className="mb-3 text-lg font-bold">Head-to-Head</h2>
+        {!detail.headToHead ? (
+          <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
+            Head-to-head history is not available for this match.
+          </p>
+        ) : (
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            {detail.headToHead.summary !== "" && (
+              <p className="mb-1 text-sm font-semibold">
+                {detail.headToHead.summary}
+                {detail.headToHead.seriesScore
+                  ? ` (${detail.headToHead.seriesScore})`
+                  : ""}
+              </p>
+            )}
+            <p className="mb-3 text-xs text-zinc-500">
+              Last {detail.headToHead.matches.length} meetings
+            </p>
+            <ul className="space-y-2">
+              {detail.headToHead.matches.map((m) => (
+                <li key={m.id}>
+                  <Link
+                    href={`/match/${m.id}`}
+                    className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    <span className="w-24 shrink-0 text-xs text-zinc-500">
+                      {new Date(`${m.date}T12:00:00Z`).toLocaleDateString([], {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-right font-semibold">
+                      {m.homeTeam.shortName}
+                    </span>
+                    <span className="shrink-0 font-extrabold tabular-nums">
+                      {m.homeScore ?? "–"} - {m.awayScore ?? "–"}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">
+                      {m.awayTeam.shortName}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function LineupList({ title, players }: { title: string; players: LineupPlayer[] }) {
+  if (players.length === 0) return null;
+  return (
+    <div className="mt-3 first:mt-0">
+      <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-zinc-500">
+        {title}
+      </h4>
+      <ul className="space-y-1.5 text-sm">
+        {players.map((p) => (
+          <li key={p.name} className="flex justify-between gap-2">
+            <span>
+              {p.number ? <span className="mr-2 text-zinc-400">{p.number}</span> : null}
+              {p.name}
+            </span>
+            <span className="text-zinc-500">{p.position}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

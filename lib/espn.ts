@@ -4,18 +4,26 @@
 //   NOTE: the standings endpoint lives under /apis/v2/ —
 //   /apis/site/v2/.../standings returns 404, do not use it.
 // Match detail: /apis/site/v2/sports/soccer/<league>/summary?event=<id>
-//   (events/lineups; the summary boxscore stats are season totals, NOT
-//   match stats, so stats is always null — we never present them as such).
+//   (events/lineups/head-to-head from the summary + the match day's
+//   scoreboard). The summary boxscore carries REAL match stats
+//   (possessionPct, totalShots, ...) once a match has started; before
+//   kickoff it only has season totals (totalGoals, goalAssists, ...),
+//   so stats are null until the match-stat keys appear — we never
+//   present season totals as match stats. Head-to-head comes from the
+//   summary's `seasonseries` entry of type "head-to-head".
 //
 // All mappers emit the UI-facing contract in lib/types.ts (Arch's shapes,
 // reconciled by Zuck): Team objects, minute as a number, halftime /
 // postponed / cancelled statuses, date as YYYY-MM-DD.
 
 import type {
+  HeadToHead,
+  HeadToHeadMatch,
   LineupPlayer,
   Match,
   MatchDetail,
   MatchEvent,
+  MatchStats,
   MatchStatus,
   Standing,
   Team,
@@ -124,7 +132,12 @@ export async function fetchScoresFromEspn(
 
 function statMap(entry: any): Record<string, any> {
   const map: Record<string, any> = {};
-  const stats = Array.isArray(entry.stats) ? entry.stats : [];
+  // Standings entries use `stats`; summary boxscore teams use `statistics`.
+  const stats = Array.isArray(entry.stats)
+    ? entry.stats
+    : Array.isArray(entry.statistics)
+      ? entry.statistics
+      : [];
   for (const stat of stats) {
     if (stat && stat.name != null) map[stat.name] = stat;
   }
@@ -235,19 +248,133 @@ function espnEvents(comp: any): MatchEvent[] {
   });
 }
 
-function espnLineup(roster: any): LineupPlayer[] {
+function espnLineup(roster: any): {
+  starters: LineupPlayer[];
+  subs: LineupPlayer[];
+} {
   const entries = Array.isArray(roster?.roster) ? roster.roster : [];
-  return entries
-    .filter((p: any) => p.starter)
+  const players = entries
     .map((p: any) => ({
-      name: p.athlete?.displayName || p.athlete?.fullName || "",
-      position:
-        p.athlete?.position?.displayName ||
-        p.athlete?.position?.abbreviation ||
-        "",
-      number: p.jersey != null ? Number(p.jersey) : undefined,
+      player: {
+        name: p.athlete?.displayName || p.athlete?.fullName || "",
+        position:
+          p.athlete?.position?.displayName ||
+          p.athlete?.position?.abbreviation ||
+          "",
+        number: p.jersey != null ? Number(p.jersey) : undefined,
+      } as LineupPlayer,
+      starter: p.starter === true,
     }))
-    .filter((p: LineupPlayer) => p.name !== "");
+    .filter(({ player }: { player: LineupPlayer }) => player.name !== "");
+  return {
+    starters: players
+      .filter(({ starter }: { starter: boolean }) => starter)
+      .map(({ player }: { player: LineupPlayer }) => player),
+    subs: players
+      .filter(({ starter }: { starter: boolean }) => !starter)
+      .map(({ player }: { player: LineupPlayer }) => player),
+  };
+}
+
+// Float value of a stat (possessionPct is 38.9, not an int); null when absent.
+function statFloat(
+  map: Record<string, any>,
+  name: string,
+): number | null {
+  const stat = map[name];
+  if (!stat) return null;
+  if (typeof stat.value === "number" && Number.isFinite(stat.value)) {
+    return stat.value;
+  }
+  const parsed = Number.parseFloat(String(stat.displayValue || ""));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+// Integer match stat; null when ESPN does not report it.
+function statInt(map: Record<string, any>, name: string): number | null {
+  const stat = map[name];
+  if (!stat) return null;
+  if (typeof stat.value === "number" && Number.isFinite(stat.value)) {
+    return Math.trunc(stat.value);
+  }
+  const parsed = Number.parseInt(String(stat.displayValue || ""), 10);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Real match stats from the summary boxscore — but only when the
+ * match-stat keys are there. Before kickoff the boxscore holds season
+ * totals only (totalGoals, goalAssists, ...), so this returns null and
+ * the UI says stats are not available yet instead of showing them.
+ */
+function espnMatchStats(boxscore: any): MatchStats | null {
+  const teams = Array.isArray(boxscore?.teams) ? boxscore.teams : [];
+  const homeEntry = teams.find((t: any) => t.homeAway === "home") || {};
+  const awayEntry = teams.find((t: any) => t.homeAway === "away") || {};
+  const homeMap = statMap(homeEntry);
+  const awayMap = statMap(awayEntry);
+  // Match-stat keys exist only once a match has started.
+  const hasMatchStats =
+    homeMap.possessionPct != null ||
+    homeMap.totalShots != null ||
+    awayMap.possessionPct != null ||
+    awayMap.totalShots != null;
+  if (!hasMatchStats) return null;
+  return {
+    possessionHome: statFloat(homeMap, "possessionPct"),
+    possessionAway: statFloat(awayMap, "possessionPct"),
+    shotsHome: statInt(homeMap, "totalShots"),
+    shotsAway: statInt(awayMap, "totalShots"),
+    shotsOnTargetHome: statInt(homeMap, "shotsOnTarget"),
+    shotsOnTargetAway: statInt(awayMap, "shotsOnTarget"),
+    cornersHome: statInt(homeMap, "wonCorners"),
+    cornersAway: statInt(awayMap, "wonCorners"),
+    foulsHome: statInt(homeMap, "foulsCommitted"),
+    foulsAway: statInt(awayMap, "foulsCommitted"),
+    offsidesHome: statInt(homeMap, "offsides"),
+    offsidesAway: statInt(awayMap, "offsides"),
+    savesHome: statInt(homeMap, "saves"),
+    savesAway: statInt(awayMap, "saves"),
+  };
+}
+
+/**
+ * Past meetings between the two teams, from the summary's `seasonseries`
+ * entry of type "head-to-head" (last 5 meetings, most recent first).
+ * Returns null when ESPN reports no series for the pairing.
+ */
+function espnHeadToHead(data: any): HeadToHead | null {
+  const series = Array.isArray(data?.seasonseries) ? data.seasonseries : [];
+  const h2h =
+    series.find((s: any) => s?.type === "head-to-head") || series[0];
+  if (!h2h || !Array.isArray(h2h.events) || h2h.events.length === 0) {
+    return null;
+  }
+  const matches: HeadToHeadMatch[] = h2h.events
+    .map((ev: any) => {
+      const list = Array.isArray(ev.competitors) ? ev.competitors : [];
+      const home = list.find((c: any) => c.homeAway === "home") || {};
+      const away = list.find((c: any) => c.homeAway === "away") || {};
+      return {
+        id: String(ev.id ?? ""),
+        date: typeof ev.date === "string" ? ev.date.slice(0, 10) : "",
+        homeTeam: espnTeam(home.team),
+        awayTeam: espnTeam(away.team),
+        homeScore: scoreOf(home),
+        awayScore: scoreOf(away),
+      };
+    })
+    .filter((m: HeadToHeadMatch) => m.id !== "" && m.date !== "");
+  if (matches.length === 0) return null;
+  const out: HeadToHead = {
+    summary:
+      typeof h2h.summary === "string" ? h2h.summary : "",
+    matches,
+  };
+  if (typeof h2h.seriesScore === "string" && h2h.seriesScore !== "") {
+    out.seriesScore = h2h.seriesScore;
+  }
+  return out;
 }
 
 /**
@@ -256,9 +383,10 @@ function espnLineup(roster: any): LineupPlayer[] {
  * ignored), so one request is enough — the true league comes from
  * `header.league.slug`. Returns null when ESPN does not know the id
  * (e.g. a Football-Data.org id from the fallback source).
- * Events come from the same league/day's scoreboard; lineups from the
- * summary rosters. Match stats are NOT available from ESPN's summary
- * (its boxscore stats are season totals), so stats is null.
+ * Events come from the same league/day's scoreboard; lineups (XI +
+ * substitutes), match stats and head-to-head come from the summary.
+ * Stats are null before kickoff (the pre-match boxscore holds season
+ * totals only) and whenever ESPN does not report them.
  */
 export async function fetchMatchDetailFromEspn(
   id: string,
@@ -303,14 +431,20 @@ export async function fetchMatchDetailFromEspn(
   const rosters = Array.isArray(data.rosters) ? data.rosters : [];
   const homeRoster = rosters.find((r: any) => r.homeAway === "home");
   const awayRoster = rosters.find((r: any) => r.homeAway === "away");
+  const lineupHome = espnLineup(homeRoster);
+  const lineupAway = espnLineup(awayRoster);
 
   return {
     ...base,
     events,
-    lineupHome: espnLineup(homeRoster),
-    lineupAway: espnLineup(awayRoster),
-    // ESPN's summary boxscore stats are season totals, not match stats.
-    stats: null,
+    lineupHome: lineupHome.starters,
+    lineupAway: lineupAway.starters,
+    subsHome: lineupHome.subs,
+    subsAway: lineupAway.subs,
+    // Real match stats when ESPN reports them; null before kickoff
+    // (pre-match boxscore holds season totals only).
+    stats: espnMatchStats(data.boxscore),
+    headToHead: espnHeadToHead(data),
     venue: data.gameInfo?.venue?.fullName || undefined,
   };
 }
