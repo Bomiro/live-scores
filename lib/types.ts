@@ -7,6 +7,8 @@
 //   GET /api/scores    -> ScoresPayload  (optionally ?league=<id>&date=YYYY-MM-DD or YYYYMMDD)
 //   GET /api/standings -> StandingsPayload (requires ?league=<id>)
 //   GET /api/match/<id> -> MatchDetail
+//   GET /api/team/<id>  -> TeamPayload   (optionally ?league=<id>)
+//   GET /api/league/<id> -> LeaguePayload
 //
 // Sources behind the proxy (per Spark): ESPN primary, Football-Data.org
 // fallback, 30s server-side cache. Scores are null while a match is
@@ -154,4 +156,50 @@ export interface StandingsPayload {
   league: string;
   source: DataSource;
   standings: Standing[];
+}
+
+/** Team info for the team page — the Team shape plus what ESPN knows. */
+export interface TeamInfo extends Team {
+  /** e.g. "Gunners" */
+  nickname?: string;
+  /** e.g. "Arsenal" (city/area ESPN lists for the club) */
+  location?: string;
+  /** Primary colour as "#rrggbb", when ESPN reports one. */
+  color?: string;
+  /** e.g. "1st in English Premier League" */
+  standingSummary?: string;
+}
+
+/**
+ * GET /api/team/<id>?league=<leagueId>
+ * `league` is the competition the fixtures/results/standing are for
+ * (the UI knows it from the match or table the user clicked). When it
+ * is omitted, the team's default league is used. `upcoming` is
+ * soonest-first, `results` most-recent-first; both cover the current
+ * season in that league. `standing` is null when the team is not in
+ * that league's table (e.g. a cup-only pairing).
+ */
+export interface TeamPayload {
+  source: DataSource;
+  league: League;
+  team: TeamInfo;
+  standing: Standing | null;
+  upcoming: Match[];
+  results: Match[];
+}
+
+/**
+ * GET /api/league/<id>
+ * League page in one call: info, table, and matches around today —
+ * `results` from the last few matchdays (most-recent-first) and
+ * `upcoming` from the next few matchdays (soonest-first; a live match
+ * sits at the front of `upcoming`). `standings` is [] when the table
+ * upstream fails but matches loaded — never an invented table.
+ */
+export interface LeaguePayload {
+  source: DataSource;
+  league: League;
+  standings: Standing[];
+  upcoming: Match[];
+  results: Match[];
 }
