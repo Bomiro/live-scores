@@ -8,6 +8,7 @@ import { useLivePoll } from "@/lib/useLivePoll";
 import MatchCard from "@/components/MatchCard";
 import LeagueTabs from "@/components/LeagueTabs";
 import LiveBadge from "@/components/LiveBadge";
+import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 
 function sortMatches(matches: Match[]): Match[] {
@@ -49,6 +50,29 @@ export default function Home() {
     }
     return counts;
   }, [matches]);
+
+  // Same grouping as Matches (Fix #1): in the "All leagues" view, group
+  // matches by league instead of one flat list. Groups follow the league
+  // order from /api/leagues; within a group the live-first, kickoff sort
+  // above is kept. A single-league tab keeps the flat grid.
+  const grouped = useMemo(() => {
+    if (leagueId) return null;
+    const byLeague = new Map<string, Match[]>();
+    for (const m of sorted) {
+      const list = byLeague.get(m.leagueId) ?? [];
+      list.push(m);
+      byLeague.set(m.leagueId, list);
+    }
+    const order = new Map(leagues.map((l, i) => [l.id, i]));
+    return [...byLeague.entries()].sort(
+      ([a], [b]) =>
+        (order.get(a) ?? Number.MAX_SAFE_INTEGER) -
+          (order.get(b) ?? Number.MAX_SAFE_INTEGER) || a.localeCompare(b),
+    );
+  }, [sorted, leagueId, leagues]);
+
+  const leagueName = (id: string, fallback: string) =>
+    leagues.find((l) => l.id === id)?.name ?? fallback;
 
   return (
     <div className="space-y-5">
@@ -95,10 +119,32 @@ export default function Home() {
           }
         />
       )}
-      {!loading && !error && sorted.length > 0 && (
+      {!loading && !error && sorted.length > 0 && leagueId && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.map((m) => (
             <MatchCard key={m.id} match={m} />
+          ))}
+        </div>
+      )}
+      {!loading && !error && sorted.length > 0 && !leagueId && grouped && (
+        <div className="space-y-6">
+          {grouped.map(([id, group]) => (
+            <section key={id} aria-label={leagueName(id, group[0].leagueName)}>
+              <div className="mb-3 flex items-center gap-2 border-b border-zinc-200 pb-2 dark:border-zinc-800">
+                <LeagueLogo leagueId={id} logo={leagues.find((l) => l.id === id)?.logo} name={leagueName(id, group[0].leagueName)} size={26} />
+                <h2 className="text-lg font-bold tracking-tight">
+                  {leagueName(id, group[0].leagueName)}
+                </h2>
+                <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                  {group.length} {group.length === 1 ? "match" : "matches"}
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {group.map((m) => (
+                  <MatchCard key={m.id} match={m} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
