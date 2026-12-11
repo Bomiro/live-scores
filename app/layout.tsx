@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Header uses usePathname, so it streams in behind Suspense. */}
         <Suspense
           fallback={
-            <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/90 dark:border-zinc-800 dark:bg-zinc-950/90">
+            <header className="sticky top-0 z-40 border-b border-emerald-900 bg-emerald-950 text-white">
               <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
                 <span className="text-lg font-extrabold tracking-tight">⚽ LiveScore</span>
               </div>

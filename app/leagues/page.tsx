@@ -6,6 +6,7 @@ import { fetchLeagues, fetchScores } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import MatchCard from "@/components/MatchCard";
+import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 
 export default function LeaguesPage() {
@@ -77,7 +78,10 @@ export default function LeaguesPage() {
                     : "border-zinc-200 bg-white hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
                 }`}
               >
-                <p className="font-bold">{league.name}</p>
+                <p className="flex items-center gap-2.5 font-bold">
+                  <LeagueLogo leagueId={league.id} logo={league.logo} name={league.name} size={36} />
+                  {league.name}
+                </p>
                 <p className="text-sm text-zinc-500">{league.country}</p>
                 <p className="mt-2 text-xs text-zinc-500">
                   {total} match{total === 1 ? "" : "es"} today

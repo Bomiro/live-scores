@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Match, Team } from "@/lib/types";
 import LiveBadge from "./LiveBadge";
+import { LeagueLogo, TeamCrest } from "./Logos";
 
 function statusStyle(status: Match["status"]): string {
   switch (status) {
@@ -13,40 +14,6 @@ function statusStyle(status: Match["status"]): string {
     default:
       return "text-zinc-700 font-semibold dark:text-zinc-300";
   }
-}
-
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-}
-
-function TeamCrest({ team }: { team: Team }) {
-  if (team.crest) {
-    return (
-      // Plain <img>: crests come from ESPN / Football-Data CDNs, no next/image remote config needed.
-      <img
-        src={team.crest}
-        alt={`${team.name} logo`}
-        width={36}
-        height={36}
-        loading="lazy"
-        className="h-9 w-9 shrink-0 rounded-full bg-white object-contain p-0.5 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700"
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[11px] font-bold text-zinc-600 ring-1 ring-zinc-300 dark:bg-zinc-700 dark:text-zinc-200 dark:ring-zinc-600"
-    >
-      {initials(team.shortName || team.name)}
-    </span>
-  );
 }
 
 function TeamRow({
@@ -112,8 +79,9 @@ export default function MatchCard({ match }: { match: Match }) {
         />
       )}
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          {match.leagueName}
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          <LeagueLogo leagueId={match.leagueId} name={match.leagueName} size={20} />
+          <span className="truncate">{match.leagueName}</span>
         </span>
         {live ? (
           <LiveBadge minute={match.minute} />

@@ -33,6 +33,8 @@ export interface League {
   country: string;
   /** e.g. "uefa.champions" (ESPN slug) or Football-Data.org code */
   code: string;
+  /** League logo URL (ESPN league logo CDN), optional */
+  logo?: string;
 }
 
 export interface Match {
