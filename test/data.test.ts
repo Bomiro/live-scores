@@ -9,6 +9,8 @@ import { GET as scoresGET } from "../app/api/scores/route";
 import { GET as standingsGET } from "../app/api/standings/route";
 import { GET as leaguesGET } from "../app/api/leagues/route";
 import { GET as matchGET } from "../app/api/match/[id]/route";
+import { GET as teamGET } from "../app/api/team/[id]/route";
+import { GET as leagueGET } from "../app/api/league/[id]/route";
 import { fdMatch, fdRow } from "../lib/football-data";
 import { fetchScoresFromFootballData } from "../lib/football-data";
 import { normalizeDate } from "../lib/data";
@@ -231,6 +233,138 @@ const STATUSES = [
     } as any),
   );
   check("match detail unknown id 404", r.status === 404, `status=${r.status}`);
+
+  // team page: Arsenal (359) in eng.1 — info, standing, fixtures, results
+  r = await readJson(
+    await teamGET(new Request("http://localhost/api/team/359?league=eng.1"), {
+      params: Promise.resolve({ id: "359" }),
+    } as any),
+  );
+  const tp = r.body as any;
+  check("team 200", r.status === 200, `status=${r.status}`);
+  check(
+    "team shape (info/league/standing)",
+    tp.team?.id === "359" &&
+      !!tp.team?.name &&
+      tp.league?.id === "eng.1" &&
+      tp.source === "espn" &&
+      (tp.standing === null || tp.standing.team.id === "359"),
+    JSON.stringify(tp.team).slice(0, 160),
+  );
+  check(
+    "team upcoming soonest-first, none finished",
+    Array.isArray(tp.upcoming) &&
+      tp.upcoming.every((x: any) => x.status !== "finished") &&
+      tp.upcoming.every(
+        (x: any, i: number) =>
+          i === 0 || tp.upcoming[i - 1].kickoff <= x.kickoff,
+      ),
+    `(${tp.upcoming?.length ?? "?"} upcoming)`,
+  );
+  check(
+    "team results most-recent-first, all finished with scores",
+    Array.isArray(tp.results) &&
+      tp.results.length > 0 &&
+      tp.results.every(
+        (x: any) =>
+          x.status === "finished" &&
+          typeof x.homeScore === "number" &&
+          typeof x.awayScore === "number",
+      ) &&
+      tp.results.every(
+        (x: any, i: number) => i === 0 || tp.results[i - 1].kickoff >= x.kickoff,
+      ),
+    `(${tp.results?.length ?? "?"} results)`,
+  );
+  if (tp.upcoming?.length && tp.results?.length) {
+    console.log(
+      "  sample team:",
+      tp.team.name,
+      "| next:",
+      tp.upcoming[0].homeTeam.name,
+      "vs",
+      tp.upcoming[0].awayTeam.name,
+      tp.upcoming[0].date,
+      "| last:",
+      tp.results[0].homeTeam.name,
+      tp.results[0].homeScore,
+      "-",
+      tp.results[0].awayScore,
+      tp.results[0].awayTeam.name,
+    );
+  }
+
+  // team page without ?league= discovers the default league (359 -> eng.1)
+  r = await readJson(
+    await teamGET(new Request("http://localhost/api/team/359"), {
+      params: Promise.resolve({ id: "359" }),
+    } as any),
+  );
+  check(
+    "team default league discovered",
+    r.status === 200 && (r.body as any).league?.id === "eng.1",
+    `status=${r.status} league=${(r.body as any).league?.id}`,
+  );
+
+  // team page: unknown id -> 404, not invented data
+  r = await readJson(
+    await teamGET(new Request("http://localhost/api/team/99999999"), {
+      params: Promise.resolve({ id: "99999999" }),
+    } as any),
+  );
+  check("team unknown id 404", r.status === 404, `status=${r.status}`);
+
+  // league page: La Liga — info, table, results + upcoming around today
+  r = await readJson(
+    await leagueGET(new Request("http://localhost/api/league/esp.1"), {
+      params: Promise.resolve({ id: "esp.1" }),
+    } as any),
+  );
+  const lp = r.body as any;
+  check("league 200", r.status === 200, `status=${r.status}`);
+  check(
+    "league shape (info/standings)",
+    lp.league?.id === "esp.1" &&
+      !!lp.league?.name &&
+      Array.isArray(lp.standings) &&
+      lp.standings.length > 0,
+    `(${lp.standings?.length ?? "?"} rows)`,
+  );
+  check(
+    "league results finished, most-recent-first",
+    Array.isArray(lp.results) &&
+      lp.results.every((x: any) => x.status === "finished") &&
+      lp.results.every(
+        (x: any, i: number) => i === 0 || lp.results[i - 1].kickoff >= x.kickoff,
+      ),
+    `(${lp.results?.length ?? "?"} results)`,
+  );
+  check(
+    "league upcoming not finished, soonest-first",
+    Array.isArray(lp.upcoming) &&
+      lp.upcoming.every((x: any) => x.status !== "finished") &&
+      lp.upcoming.every(
+        (x: any, i: number) => i === 0 || lp.upcoming[i - 1].kickoff <= x.kickoff,
+      ),
+    `(${lp.upcoming?.length ?? "?"} upcoming)`,
+  );
+  check(
+    "league matches belong to the league, no duplicates",
+    [...(lp.results ?? []), ...(lp.upcoming ?? [])].every(
+      (x: any) => x.leagueId === "esp.1",
+    ) &&
+      new Set([...(lp.results ?? []), ...(lp.upcoming ?? [])].map((x: any) => x.id))
+        .size ===
+        (lp.results?.length ?? 0) + (lp.upcoming?.length ?? 0),
+  );
+
+  // league page: uncovered league -> 404
+  r = await readJson(
+    await leagueGET(new Request("http://localhost/api/league/xxx.9"), {
+      params: Promise.resolve({ id: "xxx.9" }),
+    } as any),
+  );
+  check("league unknown id 404", r.status === 404, `status=${r.status}`);
 
   // football-data normalizers (fixtures — no key needed)
   const fdLive = fdMatch(
