@@ -20,21 +20,28 @@ function TeamRow({
   team,
   score,
   winner,
+  leagueId,
 }: {
   team: Team;
   score: number | null;
   winner: boolean;
+  leagueId: string;
 }) {
   return (
     <div className="flex items-center gap-3">
-      <TeamCrest team={team} />
-      <span
-        className={`min-w-0 flex-1 truncate text-[15px] ${
-          winner ? "font-extrabold" : "font-semibold"
-        }`}
+      <Link
+        href={`/team/${team.id}?league=${encodeURIComponent(leagueId)}`}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded hover:underline"
       >
-        {team.name}
-      </span>
+        <TeamCrest team={team} />
+        <span
+          className={`min-w-0 flex-1 truncate text-[15px] ${
+            winner ? "font-extrabold" : "font-semibold"
+          }`}
+        >
+          {team.name}
+        </span>
+      </Link>
       <span
         className={`w-8 text-right text-xl font-extrabold tabular-nums ${
           winner ? "" : "text-zinc-500 dark:text-zinc-400"
@@ -79,10 +86,13 @@ export default function MatchCard({ match }: { match: Match }) {
         />
       )}
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold uppercase tracking-wide text-zinc-500">
+        <Link
+          href={`/league/${match.leagueId}`}
+          className="flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold uppercase tracking-wide text-zinc-500 hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+        >
           <LeagueLogo leagueId={match.leagueId} name={match.leagueName} size={20} />
           <span className="truncate">{match.leagueName}</span>
-        </span>
+        </Link>
         {live ? (
           <LiveBadge minute={match.minute} />
         ) : (
@@ -93,8 +103,8 @@ export default function MatchCard({ match }: { match: Match }) {
       </div>
 
       <div className="space-y-2.5">
-        <TeamRow team={match.homeTeam} score={match.homeScore} winner={homeWon} />
-        <TeamRow team={match.awayTeam} score={match.awayScore} winner={awayWon} />
+        <TeamRow team={match.homeTeam} score={match.homeScore} winner={homeWon} leagueId={match.leagueId} />
+        <TeamRow team={match.awayTeam} score={match.awayScore} winner={awayWon} leagueId={match.leagueId} />
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">

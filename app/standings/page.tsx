@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { fetchLeagues, fetchStandings } from "@/lib/api";
 import type { League, Standing } from "@/lib/types";
 import StandingsTable from "@/components/StandingsTable";
@@ -95,11 +96,17 @@ export default function StandingsPage() {
         <>
           {selected && (
             <h2 className="flex items-center gap-2.5 text-lg font-bold">
-              <LeagueLogo leagueId={selected.id} logo={selected.logo} name={selected.name} size={30} />
-              {selected.name} <span className="font-normal text-zinc-500">· {selected.country}</span>
+              <Link
+                href={`/league/${selected.id}`}
+                className="flex items-center gap-2.5 hover:underline"
+              >
+                <LeagueLogo leagueId={selected.id} logo={selected.logo} name={selected.name} size={30} />
+                {selected.name}
+              </Link>
+              <span className="font-normal text-zinc-500">· {selected.country}</span>
             </h2>
           )}
-          <StandingsTable standings={standings} />
+          <StandingsTable standings={standings} leagueId={leagueId} />
         </>
       )}
     </div>
