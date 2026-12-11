@@ -100,15 +100,22 @@ export default function MatchDetailClient({ id }: { id: string }) {
 
       <div className="rounded-xl border border-zinc-200 bg-white p-5 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-2 flex items-center justify-center gap-2">
-          <LeagueLogo leagueId={detail.leagueId} name={detail.leagueName} size={22} />
-          <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-            {detail.leagueName}
-          </span>
+          <Link
+            href={`/league/${detail.leagueId}`}
+            className="flex items-center gap-2 hover:underline"
+          >
+            <LeagueLogo leagueId={detail.leagueId} name={detail.leagueName} size={22} />
+            <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+              {detail.leagueName}
+            </span>
+          </Link>
         </div>
         <div className="flex items-center justify-center gap-4 sm:gap-8">
           <div className="flex flex-1 flex-col items-end gap-2">
-            <TeamCrest team={detail.homeTeam} size={56} />
-            <p className="text-right text-lg font-extrabold sm:text-2xl">{detail.homeTeam.name}</p>
+            <Link href={`/team/${detail.homeTeam.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex flex-col items-end gap-2 hover:underline">
+              <TeamCrest team={detail.homeTeam} size={56} />
+              <p className="text-right text-lg font-extrabold sm:text-2xl">{detail.homeTeam.name}</p>
+            </Link>
           </div>
           <div className="shrink-0">
             <p className="text-3xl font-extrabold tabular-nums sm:text-4xl">
@@ -121,8 +128,10 @@ export default function MatchDetailClient({ id }: { id: string }) {
             )}
           </div>
           <div className="flex flex-1 flex-col items-start gap-2">
-            <TeamCrest team={detail.awayTeam} size={56} />
-            <p className="text-left text-lg font-extrabold sm:text-2xl">{detail.awayTeam.name}</p>
+            <Link href={`/team/${detail.awayTeam.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex flex-col items-start gap-2 hover:underline">
+              <TeamCrest team={detail.awayTeam} size={56} />
+              <p className="text-left text-lg font-extrabold sm:text-2xl">{detail.awayTeam.name}</p>
+            </Link>
           </div>
         </div>
         <p className="mt-3 text-sm text-zinc-500">
@@ -184,8 +193,10 @@ export default function MatchDetailClient({ id }: { id: string }) {
                 className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <h3 className="mb-2 flex items-center gap-2 font-bold">
-                  <TeamCrest team={team} size={24} />
-                  {team.name}
+                  <Link href={`/team/${team.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex items-center gap-2 hover:underline">
+                    <TeamCrest team={team} size={24} />
+                    {team.name}
+                  </Link>
                 </h3>
                 <LineupList title="Starting XI" players={xi} />
                 {subs.length > 0 && (

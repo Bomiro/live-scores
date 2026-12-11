@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { fetchAllScores, fetchLeagues } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
@@ -164,10 +165,15 @@ export default function MatchesPage() {
           {grouped.map(([id, group]) => (
             <section key={id} aria-label={leagueName(id, group[0].leagueName)}>
               <div className="mb-3 flex items-center gap-2 border-b border-zinc-200 pb-2 dark:border-zinc-800">
-                <LeagueLogo leagueId={id} logo={leagues.find((l) => l.id === id)?.logo} name={leagueName(id, group[0].leagueName)} size={26} />
-                <h2 className="text-lg font-bold tracking-tight">
-                  {leagueName(id, group[0].leagueName)}
-                </h2>
+                <Link
+                  href={`/league/${id}`}
+                  className="flex min-w-0 items-center gap-2 hover:underline"
+                >
+                  <LeagueLogo leagueId={id} logo={leagues.find((l) => l.id === id)?.logo} name={leagueName(id, group[0].leagueName)} size={26} />
+                  <h2 className="text-lg font-bold tracking-tight">
+                    {leagueName(id, group[0].leagueName)}
+                  </h2>
+                </Link>
                 <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                   {group.length} {group.length === 1 ? "match" : "matches"}
                 </span>

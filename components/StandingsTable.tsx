@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Standing } from "@/lib/types";
 import { TeamCrest } from "./Logos";
 
@@ -7,7 +8,14 @@ const FORM_COLOR: Record<string, string> = {
   L: "bg-red-500 text-white",
 };
 
-export default function StandingsTable({ standings }: { standings: Standing[] }) {
+export default function StandingsTable({
+  standings,
+  leagueId,
+}: {
+  standings: Standing[];
+  /** Competition the table is for — passed through to team links. */
+  leagueId?: string;
+}) {
   if (standings.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500">
@@ -41,10 +49,17 @@ export default function StandingsTable({ standings }: { standings: Standing[] })
             >
               <td className="px-3 py-2.5 font-semibold tabular-nums">{row.position}</td>
               <td className="px-3 py-2.5">
-                <span className="flex items-center gap-2.5 font-semibold">
+                <Link
+                  href={
+                    leagueId
+                      ? `/team/${row.team.id}?league=${encodeURIComponent(leagueId)}`
+                      : `/team/${row.team.id}`
+                  }
+                  className="flex items-center gap-2.5 font-semibold hover:underline"
+                >
                   <TeamCrest team={row.team} size={28} />
                   <span className="min-w-0 truncate">{row.team.name}</span>
-                </span>
+                </Link>
               </td>
               <td className="px-2 py-2.5 text-center tabular-nums">{row.played}</td>
               <td className="px-2 py-2.5 text-center tabular-nums">{row.won}</td>
