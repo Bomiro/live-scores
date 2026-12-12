@@ -179,14 +179,13 @@ function statValue(
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** "WWDLW" or "W,W,D" -> ["W","W","D","L","W"]. */
+/** "WWDLW" or "W,W,D" -> ["W","W","D","L","W"] (last 5). */
 function parseForm(value: unknown): string[] | undefined {
   if (typeof value !== "string" || value.trim() === "") return undefined;
-  const parts = value
-    .split(/[^WDL]/i)
-    .filter(Boolean)
-    .map((s) => s.toUpperCase());
-  return parts.length > 0 ? parts : undefined;
+  // Extract the letters — splitting ON [^WDL] turns "WWDLW" into empty
+  // strings, which is why the FORM column used to come out blank.
+  const parts = value.toUpperCase().match(/[WDL]/g) ?? [];
+  return parts.length > 0 ? parts.slice(-5) : undefined;
 }
 
 export function espnRow(entry: any): Standing {
@@ -217,6 +216,92 @@ export function espnRow(entry: any): Standing {
   };
 }
 
+/**
+ * Last-5 form per team, computed from real results. ESPN's standings
+ * payload carries no form field at all (verified live: team keys and
+ * stat names have nothing form-like), so the FORM column can only be
+ * filled by looking at recent finished matches. Walk the scoreboard
+ * calendar backwards a few matchdays at a time until every team has
+ * 5 results (or the calendar runs out early in a season); a matchday
+ * spans several calendar dates, hence the batching. Returns a map of
+ * teamId -> ["W","D",...] oldest first, most recent last.
+ */
+async function fetchFormFromEspn(
+  league: string,
+  teamIds: string[],
+): Promise<Map<string, string[]>> {
+  const wanted = new Set(teamIds);
+  const form = new Map<string, string[]>();
+  if (wanted.size === 0) return form;
+
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const base =
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/` +
+    `${encodeURIComponent(league)}/scoreboard`;
+  const first = await fetchJson(
+    `${base}?dates=${todayISO.replaceAll("-", "")}`,
+    { Accept: "application/json" },
+  );
+  const calendar: string[] = (
+    Array.isArray(first.leagues?.[0]?.calendar)
+      ? first.leagues[0].calendar
+      : []
+  )
+    .map((d: unknown) => (typeof d === "string" ? d.slice(0, 10) : ""))
+    .filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= todayISO)
+    .sort()
+    .reverse()
+    .slice(0, 40); // ~8 matchdays worst case; batching stops earlier
+
+  const seen = new Set<string>();
+  const record = (m: Match) => {
+    if (seen.has(m.id) || m.status !== "finished") return;
+    if (m.homeScore === null || m.awayScore === null) return;
+    seen.add(m.id);
+    const sides: Array<[string, number, number]> = [
+      [m.homeTeam.id, m.homeScore, m.awayScore],
+      [m.awayTeam.id, m.awayScore, m.homeScore],
+    ];
+    for (const [teamId, scored, conceded] of sides) {
+      if (!wanted.has(teamId)) continue;
+      const list = form.get(teamId) ?? [];
+      if (list.length < 5) {
+        // Days are walked newest-first, so prepend to keep the list
+        // oldest-first with the most recent result last.
+        list.unshift(scored > conceded ? "W" : scored < conceded ? "L" : "D");
+        form.set(teamId, list);
+      }
+    }
+  };
+
+  const complete = () =>
+    [...wanted].every((id) => (form.get(id)?.length ?? 0) >= 5);
+
+  for (let i = 0; i < calendar.length && !complete(); i += 4) {
+    const days = calendar.slice(i, i + 4);
+    const perDay = await Promise.all(
+      days.map(async (day) => {
+        if (day === todayISO) {
+          const events = Array.isArray(first.events) ? first.events : [];
+          return events.map((e: any) => espnMatch(e, league, league)) as Match[];
+        }
+        try {
+          return await fetchScoresFromEspn(league, day.replaceAll("-", ""));
+        } catch {
+          return [] as Match[]; // one bad day does not sink the table
+        }
+      }),
+    );
+    // Newest kickoff first within the batch, so prepending yields
+    // chronological order even when a matchday spans several dates.
+    perDay
+      .flat()
+      .sort((a, b) => b.kickoff.localeCompare(a.kickoff))
+      .forEach(record);
+  }
+  return form;
+}
+
 export async function fetchStandingsFromEspn(
   league: string,
 ): Promise<Standing[]> {
@@ -233,7 +318,22 @@ export async function fetchStandingsFromEspn(
     firstGroup && Array.isArray(firstGroup.entries)
       ? firstGroup.entries
       : [];
-  return entries.map(espnRow);
+  const rows = entries.map(espnRow);
+  // Fill FORM from recent results (ESPN standings has no form field).
+  // Best-effort: a form outage must not sink the whole table.
+  try {
+    const form = await fetchFormFromEspn(
+      league,
+      rows.map((r: Standing) => r.team.id),
+    );
+    for (const row of rows) {
+      const f = form.get(row.team.id);
+      if (f && f.length > 0) row.form = f;
+    }
+  } catch (err) {
+    console.error("[standings] form failed:", (err as Error).message);
+  }
+  return rows;
 }
 
 // ---- Match detail -------------------------------------------------------
