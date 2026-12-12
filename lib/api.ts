@@ -171,12 +171,23 @@ export function getToday(): string {
   return todayISO();
 }
 
-/** Official broadcasters for a league in a country (default Morocco). */
+/**
+ * Official broadcasters for a league in a country (default Morocco).
+ * Pass the fixture to also resolve the exact channel for that match
+ * (broadcasters[0].channel / exactChannel / watchUrl) when the
+ * official guide lists it; channel stays null when unannounced.
+ */
 export async function fetchWhereToWatch(
   leagueId: string,
   country = "MA",
+  match?: { homeTeam: string; awayTeam: string; kickoff?: string },
 ): Promise<WhereToWatchPayload> {
   const q = new URLSearchParams({ league: leagueId, country });
+  if (match?.homeTeam && match?.awayTeam) {
+    q.set("home", match.homeTeam);
+    q.set("away", match.awayTeam);
+    if (match.kickoff) q.set("kickoff", match.kickoff);
+  }
   return fetchJson<WhereToWatchPayload>(`/api/where-to-watch?${q}`);
 }
 
