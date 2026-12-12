@@ -13,12 +13,12 @@ const NAV: { href: string; labelKey: TranslationKey }[] = [
   { href: "/matches", labelKey: "navMatches" },
   { href: "/standings", labelKey: "navStandings" },
   { href: "/leagues", labelKey: "navLeagues" },
+  { href: "/scorers", labelKey: "navScorers" },
 ];
 
 function HeaderLiveStatus() {
-  const { t, locale } = useLang();
+  const { t } = useLang();
   const [liveCount, setLiveCount] = useState<number | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,7 +29,6 @@ function HeaderLiveStatus() {
       const res = await fetchAllScores({ date: getToday() });
       if (cancelled) return;
       setLiveCount(res.filter(isLive).length);
-      setLastUpdated(new Date());
     };
     void tick();
     const id = setInterval(() => void tick(), 60_000);
@@ -51,11 +50,6 @@ function HeaderLiveStatus() {
       ) : (
         <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-100">
           {t("noLiveMatches")}
-        </span>
-      )}
-      {lastUpdated && (
-        <span className="hidden text-xs text-emerald-200/70 sm:inline" title={t("liveData")}>
-          {t("updated", { time: lastUpdated.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) })}
         </span>
       )}
     </div>
