@@ -11,11 +11,24 @@
 // Re-verify when a cycle ends (UEFA entries end 2026/27).
 
 import { LEAGUES, resolveLeague } from "./leagues";
+import { BEIN_GUIDE_URL, BEIN_WATCH_URL, fetchBeinChannel } from "./bein-guide";
 
 export interface Broadcaster {
   name: string;
   /** Official platforms/channels, e.g. ["beIN SPORTS", "TOD"]. */
   platforms: string[];
+  /**
+   * Exact channel for THIS match, e.g. "beIN SPORTS 2", when the
+   * broadcaster's official guide lists the fixture under that
+   * heading. Null when not (yet) announced — never guessed.
+   */
+  channel?: string | null;
+  /** True only when `channel` came from the official guide listing. */
+  exactChannel?: boolean;
+  /** Official TV-guide URL where the exact channel is announced. */
+  guideUrl?: string;
+  /** Official watch/guide link for the UI button (never a stream). */
+  watchUrl?: string;
   /** Rights cycle as stated by the source, e.g. "2025/26–2027/28". */
   cycle: string;
   /** Official announcement / listing this entry was verified from. */
@@ -30,6 +43,15 @@ export interface WhereToWatchPayload {
   country: string;
   region: string | null;
   broadcasters: Broadcaster[];
+  /** The fixture the exact-channel lookup was run for, when given. */
+  match?: {
+    homeTeam: string;
+    awayTeam: string;
+    kickoff: string | null;
+    /** Exact channel from the official guide, or null if unannounced. */
+    channel: string | null;
+    exactChannel: boolean;
+  } | null;
   /** When the table was last verified against the sources. */
   verifiedAt: string;
   disclaimer: string;
@@ -180,5 +202,58 @@ export function getWhereToWatch(
     broadcasters: covered ? entry.broadcasters : [],
     verifiedAt: VERIFIED_AT,
     disclaimer: DISCLAIMER,
+  };
+}
+
+/**
+ * Where-to-watch for one fixture: the rights table above, enriched
+ * with the EXACT channel when the official guide lists this match.
+ * Only beIN leagues can resolve exactly today (official MENA guide);
+ * other rights holders return channel=null + their generic platforms
+ * rather than an invented "Premium 1/2" style guess. The UI should
+ * show `channel` prominently when exactChannel is true, otherwise
+ * the generic name with a button to `watchUrl` (official guide).
+ */
+export async function getWhereToWatchForMatch(
+  leagueParam: string | null,
+  countryParam: string | null,
+  homeTeam: string | null,
+  awayTeam: string | null,
+  kickoff: string | null,
+): Promise<WhereToWatchPayload> {
+  const base = getWhereToWatch(leagueParam, countryParam);
+  const home = (homeTeam || "").trim();
+  const away = (awayTeam || "").trim();
+  if (!home || !away || base.broadcasters.length === 0) {
+    return { ...base, match: null };
+  }
+
+  const broadcasters = base.broadcasters.map((b) => ({ ...b }));
+  let channel: string | null = null;
+
+  for (const b of broadcasters) {
+    if (/bein/i.test(b.name)) {
+      b.guideUrl = BEIN_GUIDE_URL;
+      b.watchUrl = BEIN_WATCH_URL;
+      const found = await fetchBeinChannel(home, away);
+      b.channel = found?.channel ?? null;
+      b.exactChannel = found != null;
+      if (found) channel = found.channel;
+    } else {
+      b.channel = null;
+      b.exactChannel = false;
+    }
+  }
+
+  return {
+    ...base,
+    broadcasters,
+    match: {
+      homeTeam: home,
+      awayTeam: away,
+      kickoff: kickoff || null,
+      channel,
+      exactChannel: channel != null,
+    },
   };
 }
