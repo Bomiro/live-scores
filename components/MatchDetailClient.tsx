@@ -163,17 +163,59 @@ export default function MatchDetailClient({ id }: { id: string }) {
           <ul className="space-y-2">
             {detail.events.map((ev) => {
               const isHome = ev.teamId === detail.homeTeam.id;
+              const isAway = ev.teamId === detail.awayTeam.id;
+              // Each event sits on its own team's side, matching the
+              // header above: home events in the first column, away
+              // events in the last, minute in the middle. Grid columns
+              // follow the text direction, so this mirrors in RTL too.
+              // An event whose team is unknown stays in the middle
+              // rather than being shown on the wrong team's side.
+              const content = (
+                <>
+                  <span aria-hidden>{eventIcon(ev.type)}</span>
+                  <span className="min-w-0 break-words font-semibold">
+                    {ev.player}
+                  </span>
+                  {ev.detail ? (
+                    <span className="min-w-0 break-words text-zinc-500">
+                      {ev.detail}
+                    </span>
+                  ) : null}
+                  {isHome || isAway ? (
+                    <span className="sr-only">
+                      {isHome
+                        ? detail.homeTeam.shortName
+                        : detail.awayTeam.shortName}
+                    </span>
+                  ) : null}
+                </>
+              );
+              if (!isHome && !isAway) {
+                return (
+                  <li
+                    key={ev.id}
+                    className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-center text-[13px] dark:border-zinc-800 dark:bg-zinc-900 sm:px-4 sm:text-sm"
+                  >
+                    <span className="font-bold tabular-nums">
+                      {ev.minute}&apos;
+                    </span>
+                    {content}
+                  </li>
+                );
+              }
               return (
                 <li
                   key={ev.id}
-                  className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm dark:border-zinc-800 dark:bg-zinc-900"
+                  className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-[13px] dark:border-zinc-800 dark:bg-zinc-900 sm:gap-3 sm:px-4 sm:text-sm"
                 >
-                  <span className="w-10 shrink-0 font-bold tabular-nums">{ev.minute}&apos;</span>
-                  <span aria-hidden>{eventIcon(ev.type)}</span>
-                  <span className="font-semibold">{ev.player}</span>
-                  <span className="text-zinc-500">{ev.detail ?? ""}</span>
-                  <span className="ms-auto shrink-0 text-xs font-semibold text-zinc-500">
-                    {isHome ? detail.homeTeam.shortName : detail.awayTeam.shortName}
+                  <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-end">
+                    {isHome ? content : null}
+                  </span>
+                  <span className="w-10 shrink-0 text-center font-bold tabular-nums">
+                    {ev.minute}&apos;
+                  </span>
+                  <span className="flex min-w-0 flex-wrap items-center justify-start gap-x-2 gap-y-0.5 text-start">
+                    {isAway ? content : null}
                   </span>
                 </li>
               );
