@@ -107,6 +107,16 @@ const en = {
   headToHead: "Head-to-Head",
   noHeadToHead: "Head-to-head history is not available for this match.",
   lastMeetings: "Last {n} meetings",
+  searchTeam: "Search for a team",
+  searchTeamPlaceholder: "Search team or league…",
+  clearSearch: "Clear search",
+  liveOnly: "Live only",
+  favourites: "Favourites",
+  addFavourite: "Add {team} to favourites",
+  removeFavourite: "Remove {team} from favourites",
+  noFilterResults: "No matches match your filters",
+  noFilterResultsMsg:
+    "Try another team name, or clear the search and filters. Star a team to pin its matches first.",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -206,6 +216,16 @@ const ar: Record<TranslationKey, string> = {
   headToHead: "المواجهات المباشرة",
   noHeadToHead: "تاريخ المواجهات المباشرة غير متاح لهذه المباراة.",
   lastMeetings: "آخر {n} مواجهات",
+  searchTeam: "ابحث عن فريق",
+  searchTeamPlaceholder: "ابحث عن فريق أو دوري…",
+  clearSearch: "مسح البحث",
+  liveOnly: "المباشرة فقط",
+  favourites: "المفضلة",
+  addFavourite: "إضافة {team} إلى المفضلة",
+  removeFavourite: "إزالة {team} من المفضلة",
+  noFilterResults: "لا مباريات تطابق الفلاتر",
+  noFilterResultsMsg:
+    "جرّب اسم فريق آخر، أو امسح البحث والفلاتر. ضع نجمة على فريق لتظهر مبارياته أولاً.",
 };
 
 const DICTS: Record<Lang, Record<TranslationKey, string>> = { en, ar };

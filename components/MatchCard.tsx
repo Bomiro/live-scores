@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLang } from "@/lib/i18n";
+import { useFavourites } from "@/lib/favourites";
 import type { Match, Team } from "@/lib/types";
 import LiveBadge from "./LiveBadge";
 import { LeagueLogo, TeamCrest } from "./Logos";
@@ -30,8 +31,14 @@ function TeamRow({
   winner: boolean;
   leagueId: string;
 }) {
+  const { t } = useLang();
+  const { isFavourite, toggleFavourite } = useFavourites();
+  const favourite = isFavourite(team.id);
+  const label = favourite
+    ? t("removeFavourite", { team: team.name })
+    : t("addFavourite", { team: team.name });
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2">
       <Link
         href={`/team/${team.id}?league=${encodeURIComponent(leagueId)}`}
         className="flex min-w-0 flex-1 items-center gap-3 rounded hover:underline"
@@ -45,6 +52,18 @@ function TeamRow({
           {team.name}
         </span>
       </Link>
+      <button
+        type="button"
+        aria-pressed={favourite}
+        aria-label={label}
+        title={label}
+        onClick={() => toggleFavourite(team.id)}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg leading-none transition-colors hover:bg-amber-50 dark:hover:bg-amber-950/40 ${
+          favourite ? "text-amber-500" : "text-zinc-300 hover:text-amber-400 dark:text-zinc-600"
+        }`}
+      >
+        {favourite ? "★" : "☆"}
+      </button>
       <span
         className={`w-8 text-end text-xl font-extrabold tabular-nums ${
           winner ? "" : "text-zinc-500 dark:text-zinc-400"
