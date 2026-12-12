@@ -30,6 +30,7 @@ const en = {
   homeIntro:
     "Today's matches — live games first. Refreshes every 30s while a match is live, 60s otherwise.",
   noMatchesToday: "No matches today",
+  noMatchesTomorrow: "No matches tomorrow",
   noMatchesLeague: "No matches in this league today. Try another league.",
   noMatchesScheduled: "There are no matches scheduled for today.",
   match: "match",
@@ -75,6 +76,7 @@ const en = {
   teamNotFound: "Team not found",
   teamNotFoundMsg: "This team id does not exist in the current data.",
   positionLine: "{position} · {points} pts · {played} played",
+  liveNow: "Live now",
   upcomingFixtures: "Upcoming fixtures",
   noUpcoming: "No upcoming fixtures scheduled.",
   results: "Results",
@@ -127,6 +129,7 @@ const ar: Record<TranslationKey, string> = {
   homeIntro:
     "مباريات اليوم — المباشرة أولاً. تتجدد كل 30 ثانية أثناء وجود مباراة مباشرة، وكل 60 ثانية في غير ذلك.",
   noMatchesToday: "لا مباريات اليوم",
+  noMatchesTomorrow: "لا مباريات غداً",
   noMatchesLeague: "لا مباريات في هذا الدوري اليوم. جرّب دورياً آخر.",
   noMatchesScheduled: "لا مباريات مبرمجة اليوم.",
   match: "مباراة",
@@ -172,6 +175,7 @@ const ar: Record<TranslationKey, string> = {
   teamNotFound: "الفريق غير موجود",
   teamNotFoundMsg: "هذا الفريق غير موجود في البيانات الحالية.",
   positionLine: "المركز {position} · {points} نقطة · لعب {played}",
+  liveNow: "مباشر الآن",
   upcomingFixtures: "المباريات القادمة",
   noUpcoming: "لا مباريات قادمة مبرمجة.",
   results: "النتائج",
