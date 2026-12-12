@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchTeamDetail } from "@/lib/api";
 import type { Match, TeamPayload } from "@/lib/types";
+import { isLive } from "@/lib/types";
 import MatchCard from "@/components/MatchCard";
 import { LeagueLogo, TeamCrest } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
@@ -76,7 +77,11 @@ export default function TeamClient({
     );
   }
 
-  const { team, league, standing, upcoming, results } = detail;
+  const { team, league, standing, results } = detail;
+  // A match being played now is not "upcoming" (same split as the
+  // league page).
+  const liveNow = detail.upcoming.filter(isLive);
+  const upcoming = detail.upcoming.filter((m) => !isLive(m));
 
   return (
     <div className="space-y-6">
@@ -140,6 +145,18 @@ export default function TeamClient({
           </p>
         )}
       </div>
+
+      {liveNow.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-bold">
+            {t("liveNow")}{" "}
+            <span className="text-sm font-semibold text-red-600">
+              ({liveNow.length})
+            </span>
+          </h2>
+          <MatchGrid matches={liveNow} />
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-lg font-bold">
