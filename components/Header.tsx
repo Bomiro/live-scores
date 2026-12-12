@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { fetchScores } from "@/lib/api";
+import { fetchAllScores, getToday } from "@/lib/api";
 import { isLive } from "@/lib/types";
 import LiveBadge from "./LiveBadge";
 
@@ -15,13 +15,16 @@ const NAV = [
 ];
 
 function HeaderLiveStatus() {
-  const [liveCount, setLiveCount] = useState(0);
+  const [liveCount, setLiveCount] = useState<number | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const tick = async () => {
-      const res = await fetchScores();
+      // All leagues, same source as the home page — fetchScores() alone
+      // defaults to eng.1, so the header said "No live matches" while
+      // other leagues were live and the home page showed LIVE.
+      const res = await fetchAllScores({ date: getToday() });
       if (cancelled) return;
       setLiveCount(res.filter(isLive).length);
       setLastUpdated(new Date());
@@ -36,8 +39,13 @@ function HeaderLiveStatus() {
 
   return (
     <div className="flex items-center gap-2">
-      {liveCount > 0 ? (
-        <LiveBadge minute={null} />
+      {liveCount === null ? null : liveCount > 0 ? (
+        <>
+          <LiveBadge minute={null} />
+          <span className="text-xs font-semibold text-emerald-100">
+            {liveCount} live
+          </span>
+        </>
       ) : (
         <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-100">
           No live matches
