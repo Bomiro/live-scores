@@ -8,6 +8,7 @@ import MatchCard from "@/components/MatchCard";
 import StandingsTable from "@/components/StandingsTable";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
+import { useLang } from "@/lib/i18n";
 
 function MatchGrid({ matches }: { matches: Match[] }) {
   return (
@@ -20,6 +21,7 @@ function MatchGrid({ matches }: { matches: Match[] }) {
 }
 
 export default function LeagueClient({ id }: { id: string }) {
+  const { t } = useLang();
   const [detail, setDetail] = useState<LeaguePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,8 +64,8 @@ export default function LeagueClient({ id }: { id: string }) {
   if (!detail) {
     return (
       <EmptyState
-        title="League not found"
-        message="This league is not one of the leagues covered by the site."
+        title={t("leagueNotFound")}
+        message={t("leagueNotFoundMsg")}
       />
     );
   }
@@ -73,7 +75,7 @@ export default function LeagueClient({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <Link href="/" className="text-sm font-medium text-emerald-700 underline">
-        ← Back to live results
+        {t("backToLive")}
       </Link>
 
       <div className="flex flex-wrap items-center gap-4">
@@ -86,27 +88,27 @@ export default function LeagueClient({ id }: { id: string }) {
         </div>
         <Link
           href="/standings"
-          className="ml-auto text-sm font-medium text-emerald-700 underline"
+          className="ms-auto text-sm font-medium text-emerald-700 underline"
         >
-          All standings →
+          {t("allStandings")}
         </Link>
       </div>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">Standings</h2>
+        <h2 className="mb-3 text-lg font-bold">{t("standings")}</h2>
         <StandingsTable standings={standings} leagueId={league.id} />
       </section>
 
       <section>
         <h2 className="mb-3 text-lg font-bold">
-          Upcoming fixtures{" "}
+          {t("upcomingFixtures")}{" "}
           <span className="text-sm font-semibold text-zinc-500">
             ({upcoming.length})
           </span>
         </h2>
         {upcoming.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            No fixtures scheduled in the next few matchdays.
+            {t("noFixturesLeague")}
           </p>
         ) : (
           <MatchGrid matches={upcoming} />
@@ -115,14 +117,14 @@ export default function LeagueClient({ id }: { id: string }) {
 
       <section>
         <h2 className="mb-3 text-lg font-bold">
-          Results{" "}
+          {t("results")}{" "}
           <span className="text-sm font-semibold text-zinc-500">
             ({results.length})
           </span>
         </h2>
         {results.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            No results in the last few matchdays.
+            {t("noResultsLeague")}
           </p>
         ) : (
           <MatchGrid matches={results} />

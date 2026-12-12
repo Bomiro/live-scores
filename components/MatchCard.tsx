@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useLang } from "@/lib/i18n";
 import type { Match, Team } from "@/lib/types";
 import LiveBadge from "./LiveBadge";
 import { LeagueLogo, TeamCrest } from "./Logos";
@@ -43,7 +46,7 @@ function TeamRow({
         </span>
       </Link>
       <span
-        className={`w-8 text-right text-xl font-extrabold tabular-nums ${
+        className={`w-8 text-end text-xl font-extrabold tabular-nums ${
           winner ? "" : "text-zinc-500 dark:text-zinc-400"
         }`}
       >
@@ -54,6 +57,7 @@ function TeamRow({
 }
 
 export default function MatchCard({ match }: { match: Match }) {
+  const { t, locale } = useLang();
   const live = match.status === "live" || match.status === "halftime";
   const finished = match.status === "finished";
   const homeWon =
@@ -66,7 +70,7 @@ export default function MatchCard({ match }: { match: Match }) {
     match.homeScore !== null &&
     match.awayScore !== null &&
     match.awayScore > match.homeScore;
-  const kickoff = new Date(match.kickoff).toLocaleTimeString([], {
+  const kickoff = new Date(match.kickoff).toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -114,13 +118,13 @@ export default function MatchCard({ match }: { match: Match }) {
               {match.minute}' ·{" "}
             </span>
           )}
-          Kickoff {kickoff}
+          {t("kickoff", { time: kickoff })}
         </span>
         <Link
           href={`/match/${match.id}`}
           className="rounded-full bg-zinc-900 px-3 py-1 text-xs font-semibold text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
-          Details
+          {t("details")}
         </Link>
       </div>
     </article>

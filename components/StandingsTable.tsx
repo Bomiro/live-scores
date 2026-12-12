@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { formLetter, useLang } from "@/lib/i18n";
 import type { Standing } from "@/lib/types";
 import { TeamCrest } from "./Logos";
 
@@ -16,10 +19,11 @@ export default function StandingsTable({
   /** Competition the table is for — passed through to team links. */
   leagueId?: string;
 }) {
+  const { lang, t } = useLang();
   if (standings.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500">
-        No standings available for this league yet.
+        {t("noStandingsLeague")}
       </p>
     );
   }
@@ -27,18 +31,18 @@ export default function StandingsTable({
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
-          <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wide text-zinc-500 dark:border-zinc-800">
+          <tr className="border-b border-zinc-200 text-start text-xs uppercase tracking-wide text-zinc-500 dark:border-zinc-800">
             <th className="px-3 py-3 font-medium">#</th>
-            <th className="px-3 py-3 font-medium">Team</th>
-            <th className="px-2 py-3 text-center font-medium">P</th>
-            <th className="px-2 py-3 text-center font-medium">W</th>
-            <th className="px-2 py-3 text-center font-medium">D</th>
-            <th className="px-2 py-3 text-center font-medium">L</th>
-            <th className="px-2 py-3 text-center font-medium">GF</th>
-            <th className="px-2 py-3 text-center font-medium">GA</th>
-            <th className="px-2 py-3 text-center font-medium">GD</th>
-            <th className="px-2 py-3 text-center font-medium">Pts</th>
-            <th className="hidden px-3 py-3 text-center font-medium md:table-cell">Form</th>
+            <th className="px-3 py-3 font-medium">{t("team")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("playedShort")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("wonShort")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("drawnShort")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("lostShort")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("gfShort")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("gaShort")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("gdShort")}</th>
+            <th className="px-2 py-3 text-center font-medium">{t("ptsShort")}</th>
+            <th className="hidden px-3 py-3 text-center font-medium md:table-cell">{t("form")}</th>
           </tr>
         </thead>
         <tbody>
@@ -76,7 +80,7 @@ export default function StandingsTable({
                       key={i}
                       className={`flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ${FORM_COLOR[f] ?? "bg-zinc-300"}`}
                     >
-                      {f}
+                      {formLetter(lang, f)}
                     </span>
                   ))}
                 </span>

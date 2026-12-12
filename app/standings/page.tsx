@@ -7,8 +7,10 @@ import type { League, Standing } from "@/lib/types";
 import StandingsTable from "@/components/StandingsTable";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
+import { useLang } from "@/lib/i18n";
 
 export default function StandingsPage() {
+  const { t, locale } = useLang();
   const [leagues, setLeagues] = useState<League[]>([]);
   const [leagueId, setLeagueId] = useState<string>("uefa.champions");
   const [loading, setLoading] = useState(true);
@@ -49,18 +51,17 @@ export default function StandingsPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Standings</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{t("standings")}</h1>
         {lastUpdated && (
-          <span className="ml-auto text-xs text-zinc-500">
-            Last updated{" "}
-            {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          <span className="ms-auto text-xs text-zinc-500">
+            {t("lastUpdated", { time: lastUpdated.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) })}
           </span>
         )}
       </div>
 
       <div>
         <label htmlFor="league-picker" className="mb-1 block text-sm font-medium text-zinc-600">
-          League
+          {t("league")}
         </label>
         <select
           id="league-picker"
@@ -88,8 +89,8 @@ export default function StandingsPage() {
       )}
       {!loading && !error && standings.length === 0 && (
         <EmptyState
-          title="No standings yet"
-          message="This league has no table data available right now."
+          title={t("noStandingsYet")}
+          message={t("noTableData")}
         />
       )}
       {!loading && !error && standings.length > 0 && (
