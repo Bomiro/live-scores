@@ -8,7 +8,6 @@ import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
 import MatchCard from "@/components/MatchCard";
 import LeagueTabs from "@/components/LeagueTabs";
-import LiveBadge from "@/components/LiveBadge";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 
@@ -40,7 +39,6 @@ export default function Home() {
 
   const matches = data ?? [];
 
-  const liveCount = matches.filter(isLive).length;
   const filtered = leagueId ? matches.filter((m) => m.leagueId === leagueId) : matches;
   const sorted = sortMatches(filtered);
 
@@ -79,7 +77,6 @@ export default function Home() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight">Live Results</h1>
-        {liveCount > 0 && <LiveBadge />}
         {lastUpdated && (
           <span className="ml-auto text-xs text-zinc-500">
             Last updated{" "}
