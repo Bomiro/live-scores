@@ -7,16 +7,23 @@ import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
 import MatchCard from "@/components/MatchCard";
+import MatchFilters from "@/components/MatchFilters";
+import { hasFavouriteTeam, matchMatchesQuery, useFavourites } from "@/lib/favourites";
 import LeagueTabs from "@/components/LeagueTabs";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
 import { useLang } from "@/lib/i18n";
 
-function sortMatches(matches: Match[]): Match[] {
+function sortMatches(matches: Match[], favourites: string[]): Match[] {
   const rank = (m: Match) =>
     m.status === "live" ? 0 : m.status === "halftime" ? 1 : m.status === "scheduled" ? 2 : 3;
+  // Favourite teams first, then live-first, then kickoff.
   return [...matches].sort(
-    (a, b) => rank(a) - rank(b) || a.kickoff.localeCompare(b.kickoff),
+    (a, b) =>
+      (hasFavouriteTeam(b, favourites) ? 1 : 0) -
+        (hasFavouriteTeam(a, favourites) ? 1 : 0) ||
+      rank(a) - rank(b) ||
+      a.kickoff.localeCompare(b.kickoff),
   );
 }
 
@@ -24,6 +31,10 @@ export default function Home() {
   const { t, locale } = useLang();
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [leagues, setLeagues] = useState<League[]>([]);
+  const [query, setQuery] = useState("");
+  const [liveOnly, setLiveOnly] = useState(false);
+  const [favouritesOnly, setFavouritesOnly] = useState(false);
+  const { favourites } = useFavourites();
 
   const fetcher = useCallback(async (): Promise<Match[]> => {
     const [scores, leaguesRes] = await Promise.all([
@@ -41,8 +52,16 @@ export default function Home() {
 
   const matches = data ?? [];
 
-  const filtered = leagueId ? matches.filter((m) => m.leagueId === leagueId) : matches;
-  const sorted = sortMatches(filtered);
+  const filtersActive = query.trim() !== "" || liveOnly || favouritesOnly;
+  const filtered = matches.filter(
+    (m) =>
+      (!leagueId || m.leagueId === leagueId) &&
+      (!liveOnly || isLive(m)) &&
+      (!favouritesOnly || hasFavouriteTeam(m, favourites)) &&
+      matchMatchesQuery(m, query),
+  );
+  const sorted = sortMatches(filtered, favourites);
+  const liveTotal = matches.filter(isLive).length;
 
   const liveCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -65,12 +84,18 @@ export default function Home() {
       byLeague.set(m.leagueId, list);
     }
     const order = new Map(leagues.map((l, i) => [l.id, i]));
+    // Leagues holding a favourite team come first (the favourite match
+    // is already first inside its group), then the usual league order.
+    const favGroup = (group: Match[]) =>
+      group.some((m) => hasFavouriteTeam(m, favourites)) ? 0 : 1;
     return [...byLeague.entries()].sort(
-      ([a], [b]) =>
+      ([a, groupA], [b, groupB]) =>
+        favGroup(groupA) - favGroup(groupB) ||
         (order.get(a) ?? Number.MAX_SAFE_INTEGER) -
-          (order.get(b) ?? Number.MAX_SAFE_INTEGER) || a.localeCompare(b),
+          (order.get(b) ?? Number.MAX_SAFE_INTEGER) ||
+        a.localeCompare(b),
     );
-  }, [sorted, leagueId, leagues]);
+  }, [sorted, leagueId, leagues, favourites]);
 
   const leagueName = (id: string, fallback: string) =>
     leagues.find((l) => l.id === id)?.name ?? fallback;
@@ -96,6 +121,17 @@ export default function Home() {
         {t("homeIntro")}
       </p>
 
+      <MatchFilters
+        query={query}
+        onQueryChange={setQuery}
+        liveOnly={liveOnly}
+        onLiveOnlyChange={setLiveOnly}
+        liveCount={liveTotal}
+        favouritesOnly={favouritesOnly}
+        onFavouritesOnlyChange={setFavouritesOnly}
+        favouritesCount={favourites.length}
+      />
+
       {leagues.length > 0 && (
         <LeagueTabs
           leagues={leagues}
@@ -111,9 +147,13 @@ export default function Home() {
       )}
       {!loading && !error && sorted.length === 0 && (
         <EmptyState
-          title={t("noMatchesToday")}
+          title={filtersActive ? t("noFilterResults") : t("noMatchesToday")}
           message={
-            leagueId ? t("noMatchesLeague") : t("noMatchesScheduled")
+            filtersActive
+              ? t("noFilterResultsMsg")
+              : leagueId
+                ? t("noMatchesLeague")
+                : t("noMatchesScheduled")
           }
         />
       )}

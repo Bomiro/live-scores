@@ -7,6 +7,8 @@ import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
 import MatchCard from "@/components/MatchCard";
+import MatchFilters from "@/components/MatchFilters";
+import { hasFavouriteTeam, matchMatchesQuery, useFavourites } from "@/lib/favourites";
 import LeagueTabs from "@/components/LeagueTabs";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
@@ -40,6 +42,10 @@ export default function MatchesPage() {
   const [date, setDate] = useState<string>("");
   const [today, setToday] = useState<string>("");
   const [leagues, setLeagues] = useState<League[]>([]);
+  const [query, setQuery] = useState("");
+  const [liveOnly, setLiveOnly] = useState(false);
+  const [favouritesOnly, setFavouritesOnly] = useState(false);
+  const { favourites } = useFavourites();
 
   useEffect(() => {
     setToday(new Date().toISOString().slice(0, 10));
@@ -68,15 +74,28 @@ export default function MatchesPage() {
 
   const matches = data ?? [];
 
-  const filtered = leagueId ? matches.filter((m) => m.leagueId === leagueId) : matches;
+  const filtersActive = query.trim() !== "" || liveOnly || favouritesOnly;
+  const filtered = matches.filter(
+    (m) =>
+      (!leagueId || m.leagueId === leagueId) &&
+      (!liveOnly || isLive(m)) &&
+      (!favouritesOnly || hasFavouriteTeam(m, favourites)) &&
+      matchMatchesQuery(m, query),
+  );
+  const liveTotal = matches.filter(isLive).length;
   const sorted = useMemo(
     () =>
       [...filtered].sort(
         (a, b) =>
+          // Favourite teams first, then live-first, then kickoff.
+          (hasFavouriteTeam(b, favourites) ? 1 : 0) -
+            (hasFavouriteTeam(a, favourites) ? 1 : 0) ||
           (isLive(b) ? 1 : 0) - (isLive(a) ? 1 : 0) ||
           a.kickoff.localeCompare(b.kickoff),
       ),
-    [filtered],
+    // filtered is rebuilt every render; favourites is the real input.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [matches, leagueId, query, liveOnly, favouritesOnly, favourites],
   );
 
   // Fix #1: in the "All leagues" view, group matches by league instead of
@@ -93,12 +112,18 @@ export default function MatchesPage() {
       byLeague.set(m.leagueId, list);
     }
     const order = new Map(leagues.map((l, i) => [l.id, i]));
+    // Leagues holding a favourite team come first (the favourite match
+    // is already first inside its group), then the usual league order.
+    const favGroup = (group: Match[]) =>
+      group.some((m) => hasFavouriteTeam(m, favourites)) ? 0 : 1;
     return [...byLeague.entries()].sort(
-      ([a], [b]) =>
+      ([a, groupA], [b, groupB]) =>
+        favGroup(groupA) - favGroup(groupB) ||
         (order.get(a) ?? Number.MAX_SAFE_INTEGER) -
-          (order.get(b) ?? Number.MAX_SAFE_INTEGER) || a.localeCompare(b),
+          (order.get(b) ?? Number.MAX_SAFE_INTEGER) ||
+        a.localeCompare(b),
     );
-  }, [sorted, leagueId, leagues]);
+  }, [sorted, leagueId, leagues, favourites]);
 
   const leagueName = (id: string, fallback: string) =>
     leagues.find((l) => l.id === id)?.name ?? fallback;
@@ -148,6 +173,17 @@ export default function MatchesPage() {
         </button>
       </div>
 
+      <MatchFilters
+        query={query}
+        onQueryChange={setQuery}
+        liveOnly={liveOnly}
+        onLiveOnlyChange={setLiveOnly}
+        liveCount={liveTotal}
+        favouritesOnly={favouritesOnly}
+        onFavouritesOnlyChange={setFavouritesOnly}
+        favouritesCount={favourites.length}
+      />
+
       {leagues.length > 0 && (
         <LeagueTabs leagues={leagues} selectedId={leagueId} onSelect={setLeagueId} />
       )}
@@ -158,7 +194,9 @@ export default function MatchesPage() {
       {!loading && !error && date && sorted.length === 0 && (
         <EmptyState
           title={
-            // "No matches today/tomorrow", not "No matches on today";
+            filtersActive
+              ? t("noFilterResults")
+              : // "No matches today/tomorrow", not "No matches on today";
             // other dates keep the full calendar date.
             date === today
               ? t("noMatchesToday")
@@ -171,7 +209,7 @@ export default function MatchesPage() {
                     ),
                   })
           }
-          message={t("tryAnother")}
+          message={filtersActive ? t("noFilterResultsMsg") : t("tryAnother")}
         />
       )}
       {!loading && !error && sorted.length > 0 && leagueId && (
