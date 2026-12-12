@@ -10,6 +10,7 @@ import MatchCard from "@/components/MatchCard";
 import LeagueTabs from "@/components/LeagueTabs";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
+import { useLang } from "@/lib/i18n";
 
 function sortMatches(matches: Match[]): Match[] {
   const rank = (m: Match) =>
@@ -20,6 +21,7 @@ function sortMatches(matches: Match[]): Match[] {
 }
 
 export default function Home() {
+  const { t, locale } = useLang();
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [leagues, setLeagues] = useState<League[]>([]);
 
@@ -76,22 +78,22 @@ export default function Home() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Live Results</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{t("liveResults")}</h1>
         {lastUpdated && (
-          <span className="ml-auto text-xs text-zinc-500">
-            Last updated{" "}
-            {lastUpdated.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
+          <span className="ms-auto text-xs text-zinc-500">
+            {t("lastUpdated", {
+              time: lastUpdated.toLocaleTimeString(locale, {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+              }),
             })}
           </span>
         )}
       </div>
 
       <p className="text-sm text-zinc-500">
-        Today&apos;s matches — live games first. Refreshes every 30s while a
-        match is live, 60s otherwise.
+        {t("homeIntro")}
       </p>
 
       {leagues.length > 0 && (
@@ -109,11 +111,9 @@ export default function Home() {
       )}
       {!loading && !error && sorted.length === 0 && (
         <EmptyState
-          title="No matches today"
+          title={t("noMatchesToday")}
           message={
-            leagueId
-              ? "No matches in this league today. Try another league."
-              : "There are no matches scheduled for today."
+            leagueId ? t("noMatchesLeague") : t("noMatchesScheduled")
           }
         />
       )}
@@ -139,7 +139,7 @@ export default function Home() {
                   </h2>
                 </Link>
                 <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                  {group.length} {group.length === 1 ? "match" : "matches"}
+                  {group.length} {group.length === 1 ? t("match") : t("matches")}
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

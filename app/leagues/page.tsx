@@ -7,8 +7,10 @@ import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
+import { useLang } from "@/lib/i18n";
 
 export default function LeaguesPage() {
+  const { t } = useLang();
   const [leagues, setLeagues] = useState<League[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,11 +41,10 @@ export default function LeaguesPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Leagues</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{t("navLeagues")}</h1>
       </div>
       <p className="text-sm text-zinc-500">
-        8 leagues covered. Pick a league to see its standings, fixtures and
-        results.
+        {t("leaguesIntro")}
       </p>
 
       {loading && <SkeletonGrid count={8} />}
@@ -51,7 +52,7 @@ export default function LeaguesPage() {
         <ErrorState message={error} onRetry={() => window.location.reload()} />
       )}
       {!loading && !error && leagues.length === 0 && (
-        <EmptyState title="No leagues" message="The league list could not be loaded." />
+        <EmptyState title={t("noLeagues")} message={t("leagueListFailed")} />
       )}
 
       {!loading && !error && leagues.length > 0 && (
@@ -63,7 +64,7 @@ export default function LeaguesPage() {
               <Link
                 key={league.id}
                 href={`/league/${league.id}`}
-                className="rounded-xl border border-zinc-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
+                className="rounded-xl border border-zinc-200 bg-white p-4 text-start shadow-sm transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <p className="flex items-center gap-2.5 font-bold">
                   <LeagueLogo leagueId={league.id} logo={league.logo} name={league.name} size={36} />
@@ -71,8 +72,12 @@ export default function LeaguesPage() {
                 </p>
                 <p className="text-sm text-zinc-500">{league.country}</p>
                 <p className="mt-2 text-xs text-zinc-500">
-                  {total} match{total === 1 ? "" : "es"} today
-                  {live > 0 && <span className="ml-2 font-bold text-red-600">{live} live</span>}
+                  {t(total === 1 ? "matchToday" : "matchesToday", { n: total })}
+                  {live > 0 && (
+                    <span className="ms-2 font-bold text-red-600">
+                      {t("liveCount", { n: live })}
+                    </span>
+                  )}
                 </p>
               </Link>
             );

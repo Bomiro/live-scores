@@ -7,6 +7,7 @@ import type { Match, TeamPayload } from "@/lib/types";
 import MatchCard from "@/components/MatchCard";
 import { LeagueLogo, TeamCrest } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
+import { formLetter, useLang } from "@/lib/i18n";
 
 function MatchGrid({ matches }: { matches: Match[] }) {
   return (
@@ -26,6 +27,7 @@ export default function TeamClient({
   /** Competition the user clicked from; omitted, the API uses the team's default league. */
   leagueId?: string;
 }) {
+  const { lang, t } = useLang();
   const [detail, setDetail] = useState<TeamPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +70,8 @@ export default function TeamClient({
   if (!detail) {
     return (
       <EmptyState
-        title="Team not found"
-        message="This team id does not exist in the current data."
+        title={t("teamNotFound")}
+        message={t("teamNotFoundMsg")}
       />
     );
   }
@@ -79,7 +81,7 @@ export default function TeamClient({
   return (
     <div className="space-y-6">
       <Link href="/" className="text-sm font-medium text-emerald-700 underline">
-        ← Back to live results
+        {t("backToLive")}
       </Link>
 
       <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -106,14 +108,21 @@ export default function TeamClient({
             </p>
             <p className="mt-1 text-sm text-zinc-500">
               {standing
-                ? `${standing.position}${ordinalSuffix(standing.position)} · ${standing.points} pts · ${standing.played} played`
+                ? t("positionLine", {
+                    position:
+                      lang === "ar"
+                        ? standing.position
+                        : `${standing.position}${ordinalSuffix(standing.position)}`,
+                    points: standing.points,
+                    played: standing.played,
+                  })
                 : (team.standingSummary ?? "")}
             </p>
           </div>
         </div>
         {standing?.form && standing.form.length > 0 && (
           <p className="mt-4 flex items-center gap-1.5 text-sm">
-            <span className="font-semibold text-zinc-500">Form</span>
+            <span className="font-semibold text-zinc-500">{t("form")}</span>
             {standing.form.map((f, i) => (
               <span
                 key={i}
@@ -125,7 +134,7 @@ export default function TeamClient({
                       : "bg-red-500"
                 }`}
               >
-                {f}
+                {formLetter(lang, f)}
               </span>
             ))}
           </p>
@@ -134,14 +143,14 @@ export default function TeamClient({
 
       <section>
         <h2 className="mb-3 text-lg font-bold">
-          Upcoming fixtures{" "}
+          {t("upcomingFixtures")}{" "}
           <span className="text-sm font-semibold text-zinc-500">
             ({upcoming.length})
           </span>
         </h2>
         {upcoming.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            No upcoming fixtures scheduled.
+            {t("noUpcoming")}
           </p>
         ) : (
           <MatchGrid matches={upcoming} />
@@ -150,14 +159,14 @@ export default function TeamClient({
 
       <section>
         <h2 className="mb-3 text-lg font-bold">
-          Results{" "}
+          {t("results")}{" "}
           <span className="text-sm font-semibold text-zinc-500">
             ({results.length})
           </span>
         </h2>
         {results.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            No results recorded for this team yet this season.
+            {t("noResultsTeam")}
           </p>
         ) : (
           <MatchGrid matches={results} />

@@ -1,3 +1,7 @@
+"use client";
+
+import { useLang } from "@/lib/i18n";
+
 export function MatchCardSkeleton() {
   return (
     <div className="animate-pulse rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
@@ -31,9 +35,10 @@ export function EmptyState({ title, message }: { title: string; message: string 
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { t } = useLang();
   return (
     <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/40">
-      <p className="text-base font-semibold text-red-700 dark:text-red-300">Couldn&apos;t load live data</p>
+      <p className="text-base font-semibold text-red-700 dark:text-red-300">{t("couldntLoad")}</p>
       <p className="mt-1 text-sm text-red-600 dark:text-red-400">{message}</p>
       {onRetry && (
         <button
@@ -41,7 +46,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
           onClick={onRetry}
           className="mt-4 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500"
         >
-          Retry
+          {t("retry")}
         </button>
       )}
     </div>

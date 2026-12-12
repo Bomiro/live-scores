@@ -10,12 +10,19 @@ import MatchCard from "@/components/MatchCard";
 import LeagueTabs from "@/components/LeagueTabs";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
+import { useLang } from "@/lib/i18n";
 
-function dateLabel(iso: string, today: string, tomorrow: string): string {
+function dateLabel(
+  iso: string,
+  today: string,
+  tomorrow: string,
+  labels: { today: string; tomorrow: string },
+  locale: string,
+): string {
   const d = new Date(`${iso}T12:00:00`);
-  if (iso === today) return "Today";
-  if (iso === tomorrow) return "Tomorrow";
-  return d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+  if (iso === today) return labels.today;
+  if (iso === tomorrow) return labels.tomorrow;
+  return d.toLocaleDateString(locale, { weekday: "long", month: "short", day: "numeric" });
 }
 
 function shiftDate(iso: string, days: number): string {
@@ -25,6 +32,8 @@ function shiftDate(iso: string, days: number): string {
 }
 
 export default function MatchesPage() {
+  const { t, locale } = useLang();
+  const dayLabels = { today: t("today"), tomorrow: t("tomorrow") };
   const [leagueId, setLeagueId] = useState<string | null>(null);
   // Date is set in an effect (not during render) so prerendering stays
   // deterministic — Next 16 forbids reading the current time during render.
@@ -97,11 +106,10 @@ export default function MatchesPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">All Matches</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{t("allMatches")}</h1>
         {lastUpdated && (
-          <span className="ml-auto text-xs text-zinc-500">
-            Last updated{" "}
-            {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          <span className="ms-auto text-xs text-zinc-500">
+            {t("lastUpdated", { time: lastUpdated.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) })}
           </span>
         )}
       </div>
@@ -111,32 +119,32 @@ export default function MatchesPage() {
           type="button"
           onClick={() => setDate(shiftDate(date, -1))}
           className="rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-          aria-label="Previous day"
+          aria-label={t("prevDay")}
         >
-          ← Prev
+          {t("prev")}
         </button>
         <input
           type="date"
           value={date}
           onChange={(e) => e.target.value && setDate(e.target.value)}
           className="rounded-full border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-          aria-label="Match date"
+          aria-label={t("matchDate")}
         />
         <button
           type="button"
           onClick={() => setDate(shiftDate(date, 1))}
           className="rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-          aria-label="Next day"
+          aria-label={t("nextDay")}
         >
-          Next →
+          {t("next")}
         </button>
-        <span className="text-sm font-semibold">{date ? dateLabel(date, today, tomorrow) : ""}</span>
+        <span className="text-sm font-semibold">{date ? dateLabel(date, today, tomorrow, dayLabels, locale) : ""}</span>
         <button
           type="button"
           onClick={() => today && setDate(today)}
           className="rounded-full bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
         >
-          Today
+          {t("today")}
         </button>
       </div>
 
@@ -149,8 +157,12 @@ export default function MatchesPage() {
       )}
       {!loading && !error && sorted.length === 0 && (
         <EmptyState
-          title={`No matches on ${date ? dateLabel(date, today, tomorrow).toLowerCase() : "this date"}`}
-          message="Try another date or league."
+          title={t("noMatchesOn", {
+            date: date
+              ? dateLabel(date, today, tomorrow, dayLabels, locale).toLowerCase()
+              : t("thisDate"),
+          })}
+          message={t("tryAnother")}
         />
       )}
       {!loading && !error && sorted.length > 0 && leagueId && (
@@ -175,7 +187,7 @@ export default function MatchesPage() {
                   </h2>
                 </Link>
                 <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                  {group.length} {group.length === 1 ? "match" : "matches"}
+                  {group.length} {group.length === 1 ? t("match") : t("matches")}
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

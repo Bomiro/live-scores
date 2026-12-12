@@ -7,6 +7,7 @@ import type { LineupPlayer, MatchDetail } from "@/lib/types";
 import LiveBadge from "@/components/LiveBadge";
 import { LeagueLogo, TeamCrest } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
+import { useLang } from "@/lib/i18n";
 
 function eventIcon(type: string): string {
   switch (type) {
@@ -44,6 +45,7 @@ function StatRow({ label, home, away }: { label: string; home: number | null; aw
 }
 
 export default function MatchDetailClient({ id }: { id: string }) {
+  const { t, locale } = useLang();
   const [detail, setDetail] = useState<MatchDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -83,8 +85,8 @@ export default function MatchDetailClient({ id }: { id: string }) {
   if (!detail) {
     return (
       <EmptyState
-        title="Match not found"
-        message="This match id does not exist in the current data."
+        title={t("matchNotFound")}
+        message={t("matchNotFoundMsg")}
       />
     );
   }
@@ -95,7 +97,7 @@ export default function MatchDetailClient({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <Link href="/" className="text-sm font-medium text-emerald-700 underline">
-        ← Back to live results
+        {t("backToLive")}
       </Link>
 
       <div className="rounded-xl border border-zinc-200 bg-white p-5 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -114,7 +116,7 @@ export default function MatchDetailClient({ id }: { id: string }) {
           <div className="flex flex-1 flex-col items-end gap-2">
             <Link href={`/team/${detail.homeTeam.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex flex-col items-end gap-2 hover:underline">
               <TeamCrest team={detail.homeTeam} size={56} />
-              <p className="text-right text-lg font-extrabold sm:text-2xl">{detail.homeTeam.name}</p>
+              <p className="text-end text-lg font-extrabold sm:text-2xl">{detail.homeTeam.name}</p>
             </Link>
           </div>
           <div className="shrink-0">
@@ -130,12 +132,12 @@ export default function MatchDetailClient({ id }: { id: string }) {
           <div className="flex flex-1 flex-col items-start gap-2">
             <Link href={`/team/${detail.awayTeam.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex flex-col items-start gap-2 hover:underline">
               <TeamCrest team={detail.awayTeam} size={56} />
-              <p className="text-left text-lg font-extrabold sm:text-2xl">{detail.awayTeam.name}</p>
+              <p className="text-start text-lg font-extrabold sm:text-2xl">{detail.awayTeam.name}</p>
             </Link>
           </div>
         </div>
         <p className="mt-3 text-sm text-zinc-500">
-          {new Date(detail.kickoff).toLocaleString([], {
+          {new Date(detail.kickoff).toLocaleString(locale, {
             weekday: "short",
             month: "short",
             day: "numeric",
@@ -143,15 +145,15 @@ export default function MatchDetailClient({ id }: { id: string }) {
             minute: "2-digit",
           })}
           {detail.venue ? ` · ${detail.venue}` : ""}
-          {detail.referee ? ` · Ref: ${detail.referee}` : ""}
+          {detail.referee ? ` · ${t("referee", { name: detail.referee })}` : ""}
         </p>
       </div>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">Events</h2>
+        <h2 className="mb-3 text-lg font-bold">{t("events")}</h2>
         {detail.events.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            No events recorded for this match yet.
+            {t("noEvents")}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -166,7 +168,7 @@ export default function MatchDetailClient({ id }: { id: string }) {
                   <span aria-hidden>{eventIcon(ev.type)}</span>
                   <span className="font-semibold">{ev.player}</span>
                   <span className="text-zinc-500">{ev.detail ?? ""}</span>
-                  <span className="ml-auto shrink-0 text-xs font-semibold text-zinc-500">
+                  <span className="ms-auto shrink-0 text-xs font-semibold text-zinc-500">
                     {isHome ? detail.homeTeam.shortName : detail.awayTeam.shortName}
                   </span>
                 </li>
@@ -177,10 +179,10 @@ export default function MatchDetailClient({ id }: { id: string }) {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">Lineups</h2>
+        <h2 className="mb-3 text-lg font-bold">{t("lineups")}</h2>
         {detail.lineupHome.length === 0 && detail.lineupAway.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            Lineups are not available for this match yet.
+            {t("noLineups")}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -198,9 +200,9 @@ export default function MatchDetailClient({ id }: { id: string }) {
                     {team.name}
                   </Link>
                 </h3>
-                <LineupList title="Starting XI" players={xi} />
+                <LineupList title={t("startingXI")} players={xi} />
                 {subs.length > 0 && (
-                  <LineupList title="Substitutes" players={subs} />
+                  <LineupList title={t("substitutes")} players={subs} />
                 )}
               </div>
             ))}
@@ -209,29 +211,29 @@ export default function MatchDetailClient({ id }: { id: string }) {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">Stats</h2>
+        <h2 className="mb-3 text-lg font-bold">{t("stats")}</h2>
         {!stats ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            Match stats are not available for this match yet.
+            {t("noStats")}
           </p>
         ) : (
           <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <StatRow label="Possession %" home={stats.possessionHome} away={stats.possessionAway} />
-            <StatRow label="Shots" home={stats.shotsHome} away={stats.shotsAway} />
-            <StatRow label="Shots on target" home={stats.shotsOnTargetHome} away={stats.shotsOnTargetAway} />
-            <StatRow label="Corners" home={stats.cornersHome} away={stats.cornersAway} />
-            <StatRow label="Fouls" home={stats.foulsHome} away={stats.foulsAway} />
-            <StatRow label="Offsides" home={stats.offsidesHome} away={stats.offsidesAway} />
-            <StatRow label="Saves" home={stats.savesHome} away={stats.savesAway} />
+            <StatRow label={t("possession")} home={stats.possessionHome} away={stats.possessionAway} />
+            <StatRow label={t("shots")} home={stats.shotsHome} away={stats.shotsAway} />
+            <StatRow label={t("shotsOnTarget")} home={stats.shotsOnTargetHome} away={stats.shotsOnTargetAway} />
+            <StatRow label={t("corners")} home={stats.cornersHome} away={stats.cornersAway} />
+            <StatRow label={t("fouls")} home={stats.foulsHome} away={stats.foulsAway} />
+            <StatRow label={t("offsides")} home={stats.offsidesHome} away={stats.offsidesAway} />
+            <StatRow label={t("saves")} home={stats.savesHome} away={stats.savesAway} />
           </div>
         )}
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">Head-to-Head</h2>
+        <h2 className="mb-3 text-lg font-bold">{t("headToHead")}</h2>
         {!detail.headToHead ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500">
-            Head-to-head history is not available for this match.
+            {t("noHeadToHead")}
           </p>
         ) : (
           <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
@@ -244,7 +246,7 @@ export default function MatchDetailClient({ id }: { id: string }) {
               </p>
             )}
             <p className="mb-3 text-xs text-zinc-500">
-              Last {detail.headToHead.matches.length} meetings
+              {t("lastMeetings", { n: detail.headToHead.matches.length })}
             </p>
             <ul className="space-y-2">
               {detail.headToHead.matches.map((m) => (
@@ -254,13 +256,13 @@ export default function MatchDetailClient({ id }: { id: string }) {
                     className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
                   >
                     <span className="w-24 shrink-0 text-xs text-zinc-500">
-                      {new Date(`${m.date}T12:00:00Z`).toLocaleDateString([], {
+                      {new Date(`${m.date}T12:00:00Z`).toLocaleDateString(locale, {
                         month: "short",
                         day: "numeric",
                         year: "numeric",
                       })}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-right font-semibold">
+                    <span className="min-w-0 flex-1 truncate text-end font-semibold">
                       {m.homeTeam.shortName}
                     </span>
                     <span className="shrink-0 font-extrabold tabular-nums">
@@ -291,7 +293,7 @@ function LineupList({ title, players }: { title: string; players: LineupPlayer[]
         {players.map((p) => (
           <li key={p.name} className="flex justify-between gap-2">
             <span>
-              {p.number ? <span className="mr-2 text-zinc-400">{p.number}</span> : null}
+              {p.number ? <span className="me-2 text-zinc-400">{p.number}</span> : null}
               {p.name}
             </span>
             <span className="text-zinc-500">{p.position}</span>
