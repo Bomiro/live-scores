@@ -15,9 +15,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://live-scores-one.vercel.app"),
   title: "LiveScore — Live Football Results",
   description:
     "Live football results, standings and match details for the top 8 leagues.",
+  openGraph: {
+    title: "LiveScore — Live Football Results",
+    description:
+      "Live football results, standings and match details for the top 8 leagues.",
+    url: "/",
+    siteName: "LiveScore",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LiveScore — Live Football Results",
+    description:
+      "Live football results, standings and match details for the top 8 leagues.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
