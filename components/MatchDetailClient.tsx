@@ -8,6 +8,7 @@ import LiveBadge from "@/components/LiveBadge";
 import { LeagueLogo, TeamCrest } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
 import { useLang } from "@/lib/i18n";
+import WhereToWatch from "@/components/WhereToWatch";
 
 function eventIcon(type: string): string {
   switch (type) {
@@ -152,6 +153,8 @@ export default function MatchDetailClient({ id }: { id: string }) {
           {detail.referee ? ` · ${t("referee", { name: detail.referee })}` : ""}
         </p>
       </div>
+
+      <WhereToWatch leagueId={detail.leagueId} />
 
       <section>
         <h2 className="mb-3 text-lg font-bold">{t("events")}</h2>

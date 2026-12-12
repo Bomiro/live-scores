@@ -13,6 +13,7 @@ const NAV: { href: string; labelKey: TranslationKey }[] = [
   { href: "/matches", labelKey: "navMatches" },
   { href: "/standings", labelKey: "navStandings" },
   { href: "/leagues", labelKey: "navLeagues" },
+  { href: "/scorers", labelKey: "navScorers" },
 ];
 
 function HeaderLiveStatus() {

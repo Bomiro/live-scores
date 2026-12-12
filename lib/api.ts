@@ -10,6 +10,8 @@
 //   GET /api/match/<id>              -> MatchDetail (404 when unknown)
 //   GET /api/team/<id>?league=<id>   -> TeamPayload (404 when unknown)
 //   GET /api/league/<id>             -> LeaguePayload (404 when not covered)
+//   GET /api/where-to-watch?league=<id>&country=MA -> WhereToWatchPayload
+//   GET /api/scorers?league=<id>&limit=20          -> ScorersPayload
 //
 // Real data only. Every fetch throws on a non-OK response (502 when the
 // upstream is down) so the UI shows its error state — there is no mock
@@ -24,6 +26,11 @@ import type {
   TeamPayload,
 } from "./types";
 import { LEAGUE_LIST } from "./leagues";
+import type { ScorersPayload } from "./scorers";
+import type { WhereToWatchPayload } from "./where-to-watch";
+
+export type { PlayerLeader, ScorersPayload } from "./scorers";
+export type { Broadcaster, WhereToWatchPayload } from "./where-to-watch";
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
@@ -162,4 +169,22 @@ export async function fetchLeagueDetail(
 /** Today's date in YYYY-MM-DD, used as the default scores filter. */
 export function getToday(): string {
   return todayISO();
+}
+
+/** Official broadcasters for a league in a country (default Morocco). */
+export async function fetchWhereToWatch(
+  leagueId: string,
+  country = "MA",
+): Promise<WhereToWatchPayload> {
+  const q = new URLSearchParams({ league: leagueId, country });
+  return fetchJson<WhereToWatchPayload>(`/api/where-to-watch?${q}`);
+}
+
+/** Top scorers + assists leaders for a league. */
+export async function fetchScorers(
+  leagueId: string,
+  limit = 20,
+): Promise<ScorersPayload> {
+  const q = new URLSearchParams({ league: leagueId, limit: String(limit) });
+  return fetchJson<ScorersPayload>(`/api/scorers?${q}`);
 }
