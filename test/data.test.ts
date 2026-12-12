@@ -14,6 +14,7 @@ import { GET as leagueGET } from "../app/api/league/[id]/route";
 import { fdMatch, fdRow } from "../lib/football-data";
 import { fetchScoresFromFootballData } from "../lib/football-data";
 import { normalizeDate } from "../lib/data";
+import { espnRow } from "../lib/espn";
 
 async function readJson(res: Response) {
   return { status: res.status, headers: res.headers, body: await res.json() };
@@ -151,6 +152,19 @@ const STATUSES = [
         typeof t[0].played === "number" &&
         typeof t[0].goalsFor === "number" &&
         (t[0].form === undefined || Array.isArray(t[0].form)),
+    );
+    // FORM is computed from recent results (ESPN standings has no
+    // form field) — mid-season every team should have a full last-5.
+    const withForm = t.filter(
+      (row: any) =>
+        Array.isArray(row.form) &&
+        row.form.length === 5 &&
+        row.form.every((f: string) => ["W", "D", "L"].includes(f)),
+    );
+    check(
+      "standings form filled (last 5) for all rows",
+      withForm.length === t.length,
+      `(${withForm.length}/${t.length} top=${(t[0].form ?? []).join("")})`,
     );
   }
   check(
@@ -410,6 +424,27 @@ const STATUSES = [
       fdTable.goalsFor === 30 &&
       Array.isArray(fdTable.form) &&
       fdTable.form.join("") === "WWDWW",
+  );
+
+  // espnRow form parsing: "WWDLW" must not come out empty
+  const espnTable = espnRow({
+    team: { id: 359, displayName: "Arsenal", abbreviation: "ARS", form: "WWDLW" },
+    stats: [
+      { name: "rank", value: 1 },
+      { name: "gamesPlayed", value: 14 },
+      { name: "wins", value: 9 },
+      { name: "ties", value: 4 },
+      { name: "losses", value: 1 },
+      { name: "pointsFor", value: 21 },
+      { name: "pointsAgainst", value: 11 },
+      { name: "pointDifferential", value: 10 },
+      { name: "points", value: 31 },
+    ],
+  });
+  check(
+    "espnRow form WWDLW",
+    Array.isArray(espnTable.form) && espnTable.form.join("") === "WWDLW",
+    `(${(espnTable.form ?? []).join("")})`,
   );
 
   // fallback without a key must fail loudly, not silently return data

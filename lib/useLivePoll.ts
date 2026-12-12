@@ -25,6 +25,11 @@ export function useLivePoll<T>(
 
   useEffect(() => {
     if (!enabled) return;
+    // A new fetcher (e.g. the date on /matches just became known, or
+    // changed) means the data on screen is stale/empty — show loading
+    // again instead of flashing the empty state ("No matches…") while
+    // the first real fetch is still in flight.
+    setLoading(true);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
 

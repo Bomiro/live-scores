@@ -70,10 +70,23 @@ export default function MatchCard({ match }: { match: Match }) {
     match.homeScore !== null &&
     match.awayScore !== null &&
     match.awayScore > match.homeScore;
-  const kickoff = new Date(match.kickoff).toLocaleTimeString(locale, {
+  const kickoffDate = new Date(match.kickoff);
+  const kickoff = kickoffDate.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
+  // Full calendar date (weekday, day, month, year) in the active
+  // locale — cards used to show only a kickoff time, so a result from
+  // yesterday looked like today's, and the raw provider label could
+  // read "1/10 TBD" (US format, no year) next to a known kickoff time.
+  const dateLabel = Number.isNaN(kickoffDate.getTime())
+    ? ""
+    : kickoffDate.toLocaleDateString(locale, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
 
   return (
     <article
@@ -101,7 +114,13 @@ export default function MatchCard({ match }: { match: Match }) {
           <LiveBadge minute={match.minute} />
         ) : (
           <span className={`shrink-0 text-xs ${statusStyle(match.status)}`}>
-            {match.statusLabel}
+            {/* Scheduled: the formatted date, not the raw provider
+                label ("1/10 TBD"). Finished/postponed/cancelled keep
+                their label (FT, Postponed, …); the date is in the
+                footer for those. */}
+            {match.status === "scheduled"
+              ? dateLabel
+              : match.statusLabel}
           </span>
         )}
       </div>
@@ -118,7 +137,18 @@ export default function MatchCard({ match }: { match: Match }) {
               {match.minute}' ·{" "}
             </span>
           )}
-          {t("kickoff", { time: kickoff })}
+          {finished && dateLabel ? (
+            // Results carry their date, so yesterday's score never
+            // reads as today's.
+            <span>{dateLabel}</span>
+          ) : (
+            <>
+              {t("kickoff", { time: kickoff })}
+              {!live && match.status !== "scheduled" && dateLabel
+                ? ` · ${dateLabel}`
+                : ""}
+            </>
+          )}
         </span>
         <Link
           href={`/match/${match.id}`}

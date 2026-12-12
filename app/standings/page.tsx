@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchLeagues, fetchStandings } from "@/lib/api";
+import { LEAGUES } from "@/lib/leagues";
 import type { League, Standing } from "@/lib/types";
 import StandingsTable from "@/components/StandingsTable";
 import { LeagueLogo } from "@/components/Logos";
@@ -12,7 +13,16 @@ import { useLang } from "@/lib/i18n";
 export default function StandingsPage() {
   const { t, locale } = useLang();
   const [leagues, setLeagues] = useState<League[]>([]);
-  const [leagueId, setLeagueId] = useState<string>("uefa.champions");
+  // Premier League by default (the site's default league everywhere
+  // else); ?league=<id> deep-links a specific table, e.g. the
+  // "All standings" link on a league page keeps that league's context
+  // instead of dumping the user on the Champions League.
+  const [leagueId, setLeagueId] = useState<string>("eng.1");
+
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("league");
+    if (param && LEAGUES[param]) setLeagueId(param);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [standings, setStandings] = useState<Standing[]>([]);
@@ -66,7 +76,15 @@ export default function StandingsPage() {
         <select
           id="league-picker"
           value={leagueId}
-          onChange={(e) => setLeagueId(e.target.value)}
+          onChange={(e) => {
+            setLeagueId(e.target.value);
+            // Keep the URL shareable / context-preserving.
+            window.history.replaceState(
+              null,
+              "",
+              `/standings?league=${encodeURIComponent(e.target.value)}`,
+            );
+          }}
           className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium sm:w-80 dark:border-zinc-700 dark:bg-zinc-900"
         >
           {leagues.map((l) => (

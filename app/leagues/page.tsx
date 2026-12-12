@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchLeagues, fetchScores } from "@/lib/api";
+import { fetchAllScores, fetchLeagues } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { LeagueLogo } from "@/components/Logos";
@@ -20,9 +20,12 @@ export default function LeaguesPage() {
     let cancelled = false;
     (async () => {
       try {
+        // fetchAllScores, not fetchScores: the latter defaults to the
+        // Premier League only, so every other league showed 0 matches
+        // today even on days it had games.
         const [leaguesRes, scoresRes] = await Promise.all([
           fetchLeagues(),
-          fetchScores(),
+          fetchAllScores(),
         ]);
         if (cancelled) return;
         setLeagues(leaguesRes);

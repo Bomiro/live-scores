@@ -155,13 +155,22 @@ export default function MatchesPage() {
       {error && !loading && (
         <ErrorState message={error} onRetry={() => window.location.reload()} />
       )}
-      {!loading && !error && sorted.length === 0 && (
+      {!loading && !error && date && sorted.length === 0 && (
         <EmptyState
-          title={t("noMatchesOn", {
-            date: date
-              ? dateLabel(date, today, tomorrow, dayLabels, locale).toLowerCase()
-              : t("thisDate"),
-          })}
+          title={
+            // "No matches today/tomorrow", not "No matches on today";
+            // other dates keep the full calendar date.
+            date === today
+              ? t("noMatchesToday")
+              : date === tomorrow
+                ? t("noMatchesTomorrow")
+                : t("noMatchesOn", {
+                    date: new Date(`${date}T12:00:00`).toLocaleDateString(
+                      locale,
+                      { weekday: "long", month: "long", day: "numeric", year: "numeric" },
+                    ),
+                  })
+          }
           message={t("tryAnother")}
         />
       )}

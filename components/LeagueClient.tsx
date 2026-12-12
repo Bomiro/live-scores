@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchLeagueDetail } from "@/lib/api";
 import type { LeaguePayload, Match } from "@/lib/types";
+import { isLive } from "@/lib/types";
 import MatchCard from "@/components/MatchCard";
 import StandingsTable from "@/components/StandingsTable";
 import { LeagueLogo } from "@/components/Logos";
@@ -70,7 +71,12 @@ export default function LeagueClient({ id }: { id: string }) {
     );
   }
 
-  const { league, standings, upcoming, results } = detail;
+  const { league, standings, results } = detail;
+  // The API's `upcoming` includes live matches (they kicked off
+  // earliest); a match being played now is not "upcoming", so it gets
+  // its own section instead of sitting under Upcoming fixtures.
+  const liveNow = detail.upcoming.filter(isLive);
+  const upcoming = detail.upcoming.filter((m) => !isLive(m));
 
   return (
     <div className="space-y-6">
@@ -87,7 +93,7 @@ export default function LeagueClient({ id }: { id: string }) {
           <p className="mt-1 text-sm text-zinc-500">{league.country}</p>
         </div>
         <Link
-          href="/standings"
+          href={`/standings?league=${encodeURIComponent(league.id)}`}
           className="ms-auto text-sm font-medium text-emerald-700 underline"
         >
           {t("allStandings")}
@@ -98,6 +104,18 @@ export default function LeagueClient({ id }: { id: string }) {
         <h2 className="mb-3 text-lg font-bold">{t("standings")}</h2>
         <StandingsTable standings={standings} leagueId={league.id} />
       </section>
+
+      {liveNow.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-bold">
+            {t("liveNow")}{" "}
+            <span className="text-sm font-semibold text-red-600">
+              ({liveNow.length})
+            </span>
+          </h2>
+          <MatchGrid matches={liveNow} />
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-lg font-bold">
