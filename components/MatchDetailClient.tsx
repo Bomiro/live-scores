@@ -125,9 +125,12 @@ export default function MatchDetailClient({ id }: { id: string }) {
             </p>
             {live ? (
               <LiveBadge minute={detail.minute} />
-            ) : (
+            ) : detail.status !== "scheduled" ? (
+              // Scheduled matches show their full date/time below;
+              // the raw provider label can read "1/10 TBD" even when
+              // the kickoff time is known.
               <p className="mt-1 text-sm font-semibold text-zinc-500">{detail.statusLabel}</p>
-            )}
+            ) : null}
           </div>
           <div className="flex flex-1 flex-col items-start gap-2">
             <Link href={`/team/${detail.awayTeam.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex flex-col items-start gap-2 hover:underline">
@@ -141,6 +144,7 @@ export default function MatchDetailClient({ id }: { id: string }) {
             weekday: "short",
             month: "short",
             day: "numeric",
+            year: "numeric",
             hour: "2-digit",
             minute: "2-digit",
           })}
