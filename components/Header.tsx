@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { fetchScores } from "@/lib/api";
+import { fetchAllScores } from "@/lib/api";
 import { isLive } from "@/lib/types";
 import LiveBadge from "./LiveBadge";
 
@@ -21,7 +21,7 @@ function HeaderLiveStatus() {
   useEffect(() => {
     let cancelled = false;
     const tick = async () => {
-      const res = await fetchScores();
+      const res = await fetchAllScores();
       if (cancelled) return;
       setLiveCount(res.filter(isLive).length);
       setLastUpdated(new Date());
