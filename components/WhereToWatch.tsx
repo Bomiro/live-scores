@@ -3,6 +3,11 @@
 // "Where to watch" on the match page (Arch's frontend, Spark's API).
 // Official rights holders only — names, platforms and the official
 // source link from /api/where-to-watch, never a stream link.
+// The fixture (homeTeam/awayTeam/kickoff) is passed through so the
+// API can resolve the EXACT channel from the broadcaster's official
+// guide: shown prominently with the official watch button when
+// exactChannel is true; otherwise the generic name with a button to
+// the official guide — a channel number is never invented.
 
 import { useEffect, useMemo, useState } from "react";
 import { fetchWhereToWatch, type WhereToWatchPayload } from "@/lib/api";
@@ -16,7 +21,17 @@ const COUNTRIES = [
   "TD", "IR",
 ];
 
-export default function WhereToWatch({ leagueId }: { leagueId: string }) {
+export default function WhereToWatch({
+  leagueId,
+  homeTeam,
+  awayTeam,
+  kickoff,
+}: {
+  leagueId: string;
+  homeTeam: string;
+  awayTeam: string;
+  kickoff: string;
+}) {
   const { t, locale } = useLang();
   const [country, setCountry] = useState("MA");
   const [payload, setPayload] = useState<WhereToWatchPayload | null>(null);
@@ -32,7 +47,7 @@ export default function WhereToWatch({ leagueId }: { leagueId: string }) {
     let cancelled = false;
     setLoading(true);
     setFailed(false);
-    fetchWhereToWatch(leagueId, country)
+    fetchWhereToWatch(leagueId, country, { homeTeam, awayTeam, kickoff })
       .then((res) => {
         if (!cancelled) setPayload(res);
       })
@@ -45,7 +60,7 @@ export default function WhereToWatch({ leagueId }: { leagueId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [leagueId, country]);
+  }, [leagueId, country, homeTeam, awayTeam, kickoff]);
 
   const countryName = useMemo(() => {
     try {
@@ -95,7 +110,46 @@ export default function WhereToWatch({ leagueId }: { leagueId: string }) {
             <ul className="space-y-3">
               {payload.broadcasters.map((b) => (
                 <li key={b.name}>
-                  <p className="text-base font-extrabold">{b.name}</p>
+                  {b.exactChannel && b.channel ? (
+                    <>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                        {t("exactChannel")}
+                      </p>
+                      <p className="text-2xl font-extrabold" dir="ltr">
+                        {b.channel}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-base font-extrabold">{b.name}</p>
+                      {b.guideUrl ? (
+                        <p className="mt-0.5 text-xs text-zinc-500">
+                          {t("channelNotAnnounced")}
+                        </p>
+                      ) : null}
+                    </>
+                  )}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {b.exactChannel && b.channel && b.watchUrl ? (
+                      <a
+                        href={b.watchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"
+                      >
+                        ▶ {t("watchOfficial")}
+                      </a>
+                    ) : b.guideUrl ? (
+                      <a
+                        href={b.guideUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"
+                      >
+                        📺 {t("officialGuide")}
+                      </a>
+                    ) : null}
+                  </div>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {b.platforms.map((platform) => (
                       <span
