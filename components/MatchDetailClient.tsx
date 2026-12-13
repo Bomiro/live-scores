@@ -154,7 +154,12 @@ export default function MatchDetailClient({ id }: { id: string }) {
         </p>
       </div>
 
-      <WhereToWatch leagueId={detail.leagueId} />
+      <WhereToWatch
+        leagueId={detail.leagueId}
+        homeTeam={detail.homeTeam.name}
+        awayTeam={detail.awayTeam.name}
+        kickoff={detail.kickoff}
+      />
 
       <section>
         <h2 className="mb-3 text-lg font-bold">{t("events")}</h2>
