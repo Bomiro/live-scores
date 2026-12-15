@@ -9,6 +9,8 @@ import { LeagueLogo, TeamCrest } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
 import { useLang } from "@/lib/i18n";
 import WhereToWatch from "@/components/WhereToWatch";
+import PitchLineup from "@/components/PitchLineup";
+import { canDrawPitch } from "@/lib/formation";
 
 function eventIcon(type: string): string {
   switch (type) {
@@ -239,28 +241,66 @@ export default function MatchDetailClient({ id }: { id: string }) {
             {t("noLineups")}
           </p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              { team: detail.homeTeam, xi: detail.lineupHome, subs: detail.subsHome },
-              { team: detail.awayTeam, xi: detail.lineupAway, subs: detail.subsAway },
-            ].map(({ team, xi, subs }) => (
-              <div
-                key={team.id}
-                className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <h3 className="mb-2 flex items-center gap-2 font-bold">
-                  <Link href={`/team/${team.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex items-center gap-2 hover:underline">
-                    <TeamCrest team={team} size={24} />
-                    {team.name}
-                  </Link>
-                </h3>
-                <LineupList title={t("startingXI")} players={xi} />
-                {subs.length > 0 && (
-                  <LineupList title={t("substitutes")} players={subs} />
-                )}
+          <>
+            {canDrawPitch(
+              { xi: detail.lineupHome, formation: detail.formationHome },
+              { xi: detail.lineupAway, formation: detail.formationAway },
+            ) ? (
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <PitchLineup
+                  home={{
+                    team: detail.homeTeam,
+                    xi: detail.lineupHome,
+                    formation: detail.formationHome,
+                    kitColor: detail.kitColorHome,
+                  }}
+                  away={{
+                    team: detail.awayTeam,
+                    xi: detail.lineupAway,
+                    formation: detail.formationAway,
+                    kitColor: detail.kitColorAway,
+                  }}
+                />
               </div>
-            ))}
-          </div>
+            ) : null}
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {[
+                {
+                  team: detail.homeTeam,
+                  xi: detail.lineupHome,
+                  subs: detail.subsHome,
+                  formation: detail.formationHome,
+                },
+                {
+                  team: detail.awayTeam,
+                  xi: detail.lineupAway,
+                  subs: detail.subsAway,
+                  formation: detail.formationAway,
+                },
+              ].map(({ team, xi, subs, formation }) => (
+                <div
+                  key={team.id}
+                  className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <h3 className="mb-2 flex flex-wrap items-center gap-2 font-bold">
+                    <Link href={`/team/${team.id}?league=${encodeURIComponent(detail.leagueId)}`} className="flex items-center gap-2 hover:underline">
+                      <TeamCrest team={team} size={24} />
+                      {team.name}
+                    </Link>
+                    {formation ? (
+                      <span className="text-xs font-semibold tabular-nums text-zinc-500" dir="ltr">
+                        {t("formation", { formation })}
+                      </span>
+                    ) : null}
+                  </h3>
+                  <LineupList title={t("startingXI")} players={xi} />
+                  {subs.length > 0 && (
+                    <LineupList title={t("substitutes")} players={subs} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
 

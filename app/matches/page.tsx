@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { fetchAllScores, fetchLeagues } from "@/lib/api";
+import { fetchAllScores, fetchLeagues, fetchScores } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
@@ -59,13 +59,19 @@ export default function MatchesPage() {
 
   const fetcher = useCallback(async (): Promise<Match[]> => {
     if (!date) return [];
-    const [scores, leaguesRes] = await Promise.all([
+    // Selected non-featured competitions are fetched on demand (see
+    // Home); fetchAllScores alone only polls the featured ones.
+    const [scores, leaguesRes, selected] = await Promise.all([
       fetchAllScores({ date }),
       fetchLeagues(),
+      leagueId
+        ? fetchScores({ leagueId, date }).catch(() => [] as Match[])
+        : Promise.resolve([] as Match[]),
     ]);
     setLeagues(leaguesRes);
-    return scores;
-  }, [date]);
+    const seen = new Set(scores.map((m) => m.id));
+    return [...scores, ...selected.filter((m) => !seen.has(m.id))];
+  }, [date, leagueId]);
 
   const { data, lastUpdated, loading, error } = useLivePoll(
     fetcher,

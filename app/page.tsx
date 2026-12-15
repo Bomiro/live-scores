@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { fetchAllScores, fetchLeagues, getToday } from "@/lib/api";
+import { fetchAllScores, fetchLeagues, fetchScores, getToday } from "@/lib/api";
 import type { League, Match } from "@/lib/types";
 import { isLive } from "@/lib/types";
 import { useLivePoll } from "@/lib/useLivePoll";
@@ -37,13 +37,20 @@ export default function Home() {
   const { favourites } = useFavourites();
 
   const fetcher = useCallback(async (): Promise<Match[]> => {
-    const [scores, leaguesRes] = await Promise.all([
+    // fetchAllScores polls only the featured competitions; a selected
+    // non-featured competition (a cup, CAF, national teams…) is
+    // fetched on demand and merged in, deduped by match id.
+    const [scores, leaguesRes, selected] = await Promise.all([
       fetchAllScores({ date: getToday() }),
       fetchLeagues(),
+      leagueId
+        ? fetchScores({ leagueId, date: getToday() }).catch(() => [] as Match[])
+        : Promise.resolve([] as Match[]),
     ]);
     setLeagues(leaguesRes);
-    return scores;
-  }, []);
+    const seen = new Set(scores.map((m) => m.id));
+    return [...scores, ...selected.filter((m) => !seen.has(m.id))];
+  }, [leagueId]);
 
   const { data, lastUpdated, loading, error } = useLivePoll(
     fetcher,
