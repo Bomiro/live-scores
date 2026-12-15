@@ -29,6 +29,9 @@ export interface Team {
   crest?: string; // URL, optional
 }
 
+/** How the UI groups a competition in tabs/lists. */
+export type LeagueCategory = "league" | "cup" | "continental" | "national";
+
 export interface League {
   id: string;
   name: string;
@@ -37,6 +40,10 @@ export interface League {
   code: string;
   /** League logo URL (ESPN league logo CDN), optional */
   logo?: string;
+  /** Tab grouping: league / cup / continental / national teams. */
+  category?: LeagueCategory;
+  /** True for the competitions the home live fan-out polls. */
+  featured?: boolean;
 }
 
 export interface Match {
@@ -67,9 +74,27 @@ export interface MatchEvent {
 }
 
 export interface LineupPlayer {
+  /** ESPN athlete id, when known. */
+  id?: string;
   name: string;
+  /** e.g. "D. Henderson" — fits a pitch marker. */
+  shortName?: string;
+  /** Full position in this match, e.g. "Center Left Defender". */
   position: string;
+  /** Position abbreviation, e.g. "CD-L", "G", "F". */
+  positionAbbr?: string;
   number?: number;
+  /**
+   * Slot in the formation, 1 (goalkeeper) to 11, exactly as ESPN
+   * reports it (`formationPlace`). Starters only; absent/0 for subs.
+   * The pitch view places players by combining this with the team's
+   * formation string — no coordinates are invented.
+   */
+  formationPlace?: number;
+  /** Player headshot URL when ESPN has one (many players have none). */
+  headshot?: string;
+  /** ESPN jersey image URL for this match, when reported. */
+  jerseyImage?: string;
 }
 
 export interface MatchStats {
@@ -114,6 +139,15 @@ export interface MatchDetail extends Match {
   /** Substitutes (non-starters on the roster). Empty when unavailable. */
   subsHome: LineupPlayer[];
   subsAway: LineupPlayer[];
+  /**
+   * Formation as ESPN reports it, e.g. "4-3-2-1". Null when lineups
+   * are not published yet — never guessed from positions.
+   */
+  formationHome: string | null;
+  formationAway: string | null;
+  /** Kit colour "#rrggbb" from ESPN's uniform block, when reported. */
+  kitColorHome?: string;
+  kitColorAway?: string;
   /** Real match stats when ESPN reports them (finished/live matches);
       null before kickoff or when the data is missing. */
   stats: MatchStats | null;
