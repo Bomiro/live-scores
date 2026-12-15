@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchAllScores, fetchLeagues } from "@/lib/api";
-import type { League, Match } from "@/lib/types";
+import type { League, LeagueCategory, Match } from "@/lib/types";
+import { CategoryTabs } from "@/components/LeagueTabs";
 import { isLive } from "@/lib/types";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState, SkeletonGrid } from "@/components/States";
@@ -15,6 +16,7 @@ export default function LeaguesPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState<LeagueCategory | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,8 +49,12 @@ export default function LeaguesPage() {
         <h1 className="text-2xl font-extrabold tracking-tight">{t("navLeagues")}</h1>
       </div>
       <p className="text-sm text-zinc-500">
-        {t("leaguesIntro")}
+        {t("leaguesIntro", { n: leagues.length || 53 })}
       </p>
+
+      {leagues.length > 0 && (
+        <CategoryTabs leagues={leagues} category={category} onSelect={setCategory} />
+      )}
 
       {loading && <SkeletonGrid count={8} />}
       {error && !loading && (
@@ -60,7 +66,9 @@ export default function LeaguesPage() {
 
       {!loading && !error && leagues.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {leagues.map((league) => {
+          {leagues
+            .filter((league) => category === null || league.category === category)
+            .map((league) => {
             const live = matches.filter((m) => m.leagueId === league.id && isLive(m)).length;
             const total = matches.filter((m) => m.leagueId === league.id).length;
             return (
@@ -84,7 +92,7 @@ export default function LeaguesPage() {
                 </p>
               </Link>
             );
-          })}
+            })}
         </div>
       )}
     </div>

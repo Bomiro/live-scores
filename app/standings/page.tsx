@@ -9,6 +9,7 @@ import StandingsTable from "@/components/StandingsTable";
 import { LeagueLogo } from "@/components/Logos";
 import { EmptyState, ErrorState } from "@/components/States";
 import { useLang } from "@/lib/i18n";
+import { COMPETITION_CATEGORIES } from "@/components/LeagueTabs";
 
 export default function StandingsPage() {
   const { t, locale } = useLang();
@@ -87,10 +88,16 @@ export default function StandingsPage() {
           }}
           className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium sm:w-80 dark:border-zinc-700 dark:bg-zinc-900"
         >
-          {leagues.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name} ({l.country})
-            </option>
+          {COMPETITION_CATEGORIES.map(({ id, labelKey }) => (
+            <optgroup key={id} label={t(labelKey)}>
+              {leagues
+                .filter((l) => l.category === id)
+                .map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name} ({l.country})
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
       </div>
