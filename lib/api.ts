@@ -25,7 +25,7 @@ import type {
   Standing,
   TeamPayload,
 } from "./types";
-import { LEAGUE_LIST } from "./leagues";
+import { FEATURED_LEAGUES } from "./leagues";
 import type { ScorersPayload } from "./scorers";
 import type { WhereToWatchPayload } from "./where-to-watch";
 
@@ -65,7 +65,11 @@ export async function fetchScores(opts?: {
 }
 
 /**
- * Fetch today's (or the given date's) matches for ALL covered leagues.
+ * Fetch today's (or the given date's) matches for the FEATURED
+ * competitions. The registry now covers 50+ competitions; polling
+ * all of them every 30s would multiply the live fan-out for mostly
+ * empty scoreboards, so non-featured competitions are fetched on
+ * demand (league page / category tabs).
  * /api/scores with no ?league= defaults to eng.1 only, so the Home and
  * Matches pages must fan out per league — otherwise they show an empty
  * page on days when the Premier League has no matches even though other
@@ -74,7 +78,7 @@ export async function fetchScores(opts?: {
  */
 export async function fetchAllScores(opts?: { date?: string }): Promise<Match[]> {
   const results = await Promise.allSettled(
-    LEAGUE_LIST.map((league) =>
+    FEATURED_LEAGUES.map((league) =>
       fetchScores({ leagueId: league.id, date: opts?.date }),
     ),
   );
