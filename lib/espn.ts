@@ -368,31 +368,76 @@ function espnEvents(comp: any): MatchEvent[] {
   });
 }
 
-function espnLineup(roster: any): {
+/**
+ * Lineup from one summary roster block. Verified live 2026-12-15
+ * (eng.1 event 740747, esp.1 event 748295): the roster block carries
+ * `formation` ("3-4-2-1") and `uniform.color`; each entry carries
+ * `starter`, `jersey`, `formationPlace` ("1".."11" for starters,
+ * "0" for subs) and `position` AT ENTRY LEVEL — athlete.position is
+ * null, which is why positions used to come out empty. Headshots
+ * exist for only some players; jerseyImages exist for all in the
+ * sampled matches. Everything absent stays absent — no invention.
+ */
+export function espnLineup(roster: any): {
   starters: LineupPlayer[];
   subs: LineupPlayer[];
+  formation: string | null;
+  kitColor?: string;
 } {
   const entries = Array.isArray(roster?.roster) ? roster.roster : [];
   const players = entries
-    .map((p: any) => ({
-      player: {
-        name: p.athlete?.displayName || p.athlete?.fullName || "",
+    .map((p: any) => {
+      const athlete = p.athlete || {};
+      const place = Number(p.formationPlace);
+      const jerseyImage = Array.isArray(athlete.jerseyImages)
+        ? athlete.jerseyImages.find((j: any) => j && j.href)?.href
+        : undefined;
+      const player: LineupPlayer = {
+        name: athlete.displayName || athlete.fullName || "",
         position:
-          p.athlete?.position?.displayName ||
-          p.athlete?.position?.abbreviation ||
+          p.position?.displayName ||
+          p.position?.name ||
+          athlete.position?.displayName ||
           "",
-        number: p.jersey != null ? Number(p.jersey) : undefined,
-      } as LineupPlayer,
-      starter: p.starter === true,
-    }))
+      };
+      if (athlete.id != null) player.id = String(athlete.id);
+      if (athlete.shortName) player.shortName = athlete.shortName;
+      const abbr = p.position?.abbreviation || athlete.position?.abbreviation;
+      if (abbr) player.positionAbbr = abbr;
+      if (p.jersey != null && Number.isFinite(Number(p.jersey))) {
+        player.number = Number(p.jersey);
+      }
+      if (Number.isFinite(place) && place > 0) player.formationPlace = place;
+      if (athlete.headshot?.href) player.headshot = athlete.headshot.href;
+      if (jerseyImage) player.jerseyImage = jerseyImage;
+      return { player, starter: p.starter === true };
+    })
     .filter(({ player }: { player: LineupPlayer }) => player.name !== "");
+  const starters = players
+    .filter(({ starter }: { starter: boolean }) => starter)
+    .map(({ player }: { player: LineupPlayer }) => player)
+    // Formation order 1..11 so the pitch view can lay out lines
+    // directly; players without a place keep ESPN's order at the end.
+    .sort(
+      (a: LineupPlayer, b: LineupPlayer) =>
+        (a.formationPlace ?? 99) - (b.formationPlace ?? 99),
+    );
+  const formation =
+    typeof roster?.formation === "string" && roster.formation.trim() !== ""
+      ? roster.formation.trim()
+      : null;
+  const rawColor = roster?.uniform?.color;
+  const kitColor =
+    typeof rawColor === "string" && /^[0-9a-f]{6}$/i.test(rawColor)
+      ? `#${rawColor.toLowerCase()}`
+      : undefined;
   return {
-    starters: players
-      .filter(({ starter }: { starter: boolean }) => starter)
-      .map(({ player }: { player: LineupPlayer }) => player),
+    starters,
     subs: players
       .filter(({ starter }: { starter: boolean }) => !starter)
       .map(({ player }: { player: LineupPlayer }) => player),
+    formation: starters.length > 0 ? formation : null,
+    kitColor,
   };
 }
 
@@ -561,6 +606,10 @@ export async function fetchMatchDetailFromEspn(
     lineupAway: lineupAway.starters,
     subsHome: lineupHome.subs,
     subsAway: lineupAway.subs,
+    formationHome: lineupHome.formation,
+    formationAway: lineupAway.formation,
+    kitColorHome: lineupHome.kitColor,
+    kitColorAway: lineupAway.kitColor,
     // Real match stats when ESPN reports them; null before kickoff
     // (pre-match boxscore holds season totals only).
     stats: espnMatchStats(data.boxscore),
