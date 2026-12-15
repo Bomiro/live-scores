@@ -40,8 +40,8 @@ const STATUSES = [
   let r = await readJson(await leaguesGET());
   const leagues = (r.body as any).leagues;
   check(
-    "leagues 200 + 8 leagues",
-    r.status === 200 && Array.isArray(leagues) && leagues.length === 8,
+    "leagues 200 + 53 competitions",
+    r.status === 200 && Array.isArray(leagues) && leagues.length === 53,
     `(${Array.isArray(leagues) ? leagues.length : "?"})`,
   );
   check(
